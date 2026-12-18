@@ -5,6 +5,7 @@ import { ApiError, getEstimate, usingMock } from "@/lib/api";
 import type { Activity, EstimateResponse } from "@/lib/types";
 import { ActivityPicker } from "./ActivityPicker";
 import { EvidencePanel } from "./EvidencePanel";
+import { Timeline } from "./Timeline";
 import { VerdictCard } from "./VerdictCard";
 
 type Place = { name: string; lat: number; lon: number };
@@ -78,6 +79,7 @@ export function SaansApp() {
           <div className={loading ? "opacity-60 transition-opacity" : "transition-opacity"}>
             <div className="grid gap-4">
               <VerdictCard data={shown} />
+              <Timeline timeline={shown.timeline} bestWindow={shown.best_window} nowHour={shown.now.hour} />
               <EvidencePanel evidence={shown.now.evidence} />
             </div>
           </div>

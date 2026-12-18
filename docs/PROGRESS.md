@@ -34,7 +34,7 @@ The running log of what's done, what's next and what's blocking us. Update it wh
 - [x] 3. Verdict card
 - [x] 4. Activity picker
 - [x] 5. Evidence panel
-- [ ] 6. Timeline
+- [x] 6. Timeline
 - [ ] 7. "Nearest station" comparison
 - [ ] 8. Location picking + demo places
 - [ ] 9. Map (after the library is decided)
