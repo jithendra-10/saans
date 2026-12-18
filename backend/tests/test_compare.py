@@ -34,6 +34,7 @@ def test_well_measured_ground_beats_one_that_only_looks_cleaner():
     rec = out["recommendation"]
     assert rec["ground"] == "Ground A"  # ...but A is the one we can vouch for
     assert "Ground B may look cleaner" in rec["text"] and "we trust it less" in rec["text"]
+    assert "less: we're guessing" not in rec["text"]
 
 
 def test_station_reporting_history_and_last_reported():

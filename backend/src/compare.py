@@ -89,7 +89,7 @@ def recommend(results: list[dict], activity: str, now: datetime) -> dict | None:
     looks_cleaner = [g for g in options if g is not pick and g["best_window"]["aqi"] < w["aqi"]]
     if looks_cleaner:
         other = min(looks_cleaner, key=lambda g: g["best_window"]["aqi"])
-        reason = other["now"]["confidence_reason"]
+        reason = other["now"]["confidence_reason"].removeprefix("We're guessing: ")
         text += (f" {other['name']} may look cleaner ({other['best_window']['aqi']}), but we trust it less: "
                  f"{reason[0].lower()}{reason[1:]}.")
     if pick["now"]["confidence"] == "low":
