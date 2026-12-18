@@ -21,6 +21,7 @@ Don't create, edit, move, rename, reformat or delete any of these, even to "fix"
 - `backend/**`: all backend code, tests, `template.yaml`, `samconfig.toml`, `requirements*.txt`, `events/`
 - `CLAUDE.md`, `rules.md`, `dundi.md`
 - `docs/PRD.md`, `docs/architecture.md`
+- `.github/**` (including the PR template: read it, fill it in, don't edit it)
 - `README.md`, `LICENSE`, `.gitignore`, `.gitattributes` (if a library needs crediting or an ignore rule seems missing, **tell Dundi** and she'll ask Jithendra)
 - Any `.env` file except `frontend/.env.local`, which you may create but must never commit or print
 
@@ -42,16 +43,41 @@ If you find a bug in the backend or the docs, **report it to Dundi in chat**. Do
 - **No AWS work** beyond Task 10: don't run `aws`, `sam` or `cdk` commands, and don't create, change or delete AWS resources. In Task 10, guide Dundi through the Amplify console; she clicks.
 - No paid services, no API keys of your own.
 
-## 5. Git: commits are Dundi's only
+## 5. Git: pull requests only, commits are Dundi's only
 
-- **Author:** Dundi's own git identity only. Never change `git config user.name` or `user.email` to anything else.
-- **No AI attribution in commits or pushes:** no `Co-Authored-By:` lines, no "Generated with Claude Code" or similar footers, no AI names in messages. (The team discloses AI tools in the README "Built with" section; that's enough.)
-- **Commit small and often**, one logical change each, with a clear present-tense message, e.g. `Add verdict card with confidence badge`.
-- **Before every commit:** `cd frontend && npm run lint && npm run build` must pass. Don't commit broken code.
-- **Before every push:** `git pull --rebase`, then `git push`. Work on `main`.
-- **If the rebase conflicts in any file outside `frontend/`**, stop: run `git rebase --abort` and tell Dundi. Don't resolve backend or doc conflicts yourself.
-- **Never:** `git push --force`, `--force-with-lease`, `git reset --hard` on pushed commits, `git commit --amend` on pushed commits, rebase or rewrite of history, deleting branches or tags, or `--no-verify`.
-- **Only stage what you changed:** use `git add frontend amplify.yml docs/PROGRESS.md`, never a blind `git add -A` that could pick up other files.
+Every change reaches `main` through a **pull request that Jithendra reviews and merges.** You never push to `main`.
+
+### Authorship
+- **Author:** Dundi's own git identity only. Never change `git config user.name` or `user.email`.
+- **No AI attribution anywhere:** no `Co-Authored-By:` lines, no "Generated with Claude Code" or similar footers, no AI names in commit messages, PR titles or PR descriptions. (AI use is disclosed in the README "Built with" section; that's enough.)
+
+### One branch and one PR per task
+1. Start from the latest `main`:
+   ```bash
+   git switch main
+   git pull
+   git switch -c frontend/<task-number>-<short-name>   # e.g. frontend/03-verdict-card
+   ```
+2. Commit small and often on that branch, one logical change each, with a clear present-tense message (e.g. `Add verdict card with confidence badge`).
+3. **Before every commit:** `cd frontend && npm run lint && npm run build` must pass.
+4. **Stage only what you changed:** `git add frontend amplify.yml docs/PROGRESS.md`, never a blind `git add -A`.
+5. Push the branch: `git push -u origin frontend/<task-number>-<short-name>`.
+6. Open a PR **into `main`**: with `gh pr create` if the GitHub CLI is installed and signed in, otherwise give Dundi the GitHub link to open it in the browser.
+   - **Title:** `Task <n>: <what it does>`
+   - **Body:** fill in the PR template (what changed, how it was tested, screenshots at 360 px and desktop, the files-touched check).
+7. **Don't merge your own PR.** Don't approve it, don't enable auto-merge. Only Jithendra merges.
+
+### While a PR is waiting for review
+- **Review comments:** fix them with new commits on the **same branch**, then push. Don't open a new PR.
+- **If `main` moved on:** update the branch with `git fetch origin && git merge origin/main`. **Don't rebase a branch you've already pushed.**
+- **Next task:** you may start it on a new branch from `main`. If it needs code from the PR that isn't merged yet, branch from that PR's branch instead, and write `Depends on #<PR number>` at the top of the new PR. Once the first PR is merged, run `git merge origin/main` into the second branch.
+- **A merge conflict in any file outside `frontend/`:** stop, run `git merge --abort`, and tell Dundi.
+
+### Never
+- Commit or push to `main` directly
+- `git push --force` or `--force-with-lease`, `git reset --hard` on pushed commits, `git commit --amend` on pushed commits, rebasing pushed branches, or any history rewrite
+- Delete branches or tags (Jithendra deletes merged branches), or `--no-verify`
+- Close, merge or approve PRs, or change repo settings
 
 ## 6. Secrets and privacy
 
@@ -78,6 +104,6 @@ If you find a bug in the backend or the docs, **report it to Dundi in chat**. Do
 ## 9. After each task
 
 1. Lint and build pass; check it at 360 px.
-2. Commit (Dundi as author, no AI lines) and push (`git pull --rebase` first).
-3. Tick the task in `docs/PROGRESS.md` (Dundi's rows only), commit and push.
-4. Tell Dundi what changed and what's next, in two or three lines.
+2. Tick the task in `docs/PROGRESS.md` (Dundi's rows only) **in the same branch**.
+3. Push the branch and open the PR (Dundi as author, no AI lines, template filled in).
+4. Tell Dundi: the PR link, what changed and what's next, in two or three lines.

@@ -46,7 +46,7 @@ Read `docs/PRD.md` for the full picture. The parts that matter most for you are 
 
 ## 3. Your tasks (in order)
 
-Each task is done when it builds (`npm run build`), passes lint (`npm run lint`), looks right on a **360 px wide phone** and on a laptop, and is committed and pushed.
+Each task is done when it builds (`npm run build`), passes lint (`npm run lint`), looks right on a **360 px wide phone** and on a laptop, and is in a **pull request** that Jithendra has merged.
 
 | # | Task | PRD ref | Target |
 |---|---|---|---|
@@ -80,11 +80,17 @@ The full, binding list is in [`rules.md`](rules.md). In short:
 
 - **Stay in your lane:** you change `frontend/` and `amplify.yml`; Jithendra changes `backend/`. Docs: either of you can update `docs/PROGRESS.md`.
 - **The API format is a contract.** If you need a field that isn't in PRD §9, ask Jithendra. Don't change `lib/types.ts` on your own: both sides must match.
-- **Commit small and often** with clear messages (the hackathon checks the repo history against event dates). Before pushing: `git pull --rebase`, then `git push`.
+- **Pull requests, one per task.** Each task gets its own branch (`frontend/03-verdict-card`) and a PR into `main`. Jithendra reviews and merges; you never push to `main` and never merge your own PR.
+  1. `git switch main && git pull && git switch -c frontend/<nn>-<name>`
+  2. Small commits on the branch (lint and build must pass).
+  3. `git push -u origin <branch>` → open the PR (the template asks for screenshots at 360 px and desktop).
+  4. Review comments → new commits on the same branch. `main` moved on → `git merge origin/main` (no rebase, no force-push).
+  5. While waiting for review, you can start the next task on a new branch.
+- **Commit small and often** with clear messages (the hackathon checks the repo history against event dates).
 - **Commits are authored by you only.** No "Co-Authored-By: Claude" line (team rule; AI tools are disclosed in the README instead).
 - **Never commit** `.env.local`, API URLs, keys or account IDs.
 - **No new paid services or extra libraries** without asking. Allowed: Next.js, React, Tailwind, and the map library once it's decided. Credit any open-source library in the README.
-- After each task: tick it in `docs/PROGRESS.md` and message Jithendra.
+- After each task: tick it in `docs/PROGRESS.md` **in the same PR**, then send Jithendra the PR link.
 
 ## 5. Prompt for your Claude
 
@@ -105,11 +111,24 @@ Rules for you (summary; rules.md is the full version and wins if anything differ
 - Build against mock data until NEXT_PUBLIC_API_URL is set in frontend/.env.local.
 - Phone-first (360 px), accessible, AQI colours from PRD §8.1, always show the category text.
 - Never touch backend/, CLAUDE.md, rules.md, dundi.md, docs/PRD.md, docs/architecture.md, README.md or git settings. Never run aws/sam commands.
-- Run npm run lint and npm run build before every commit. Commit small with clear messages, authored by me only: no Co-Authored-By line, no "Generated with" footer. git pull --rebase before git push; never force-push or rewrite history. Stage only frontend/, amplify.yml and docs/PROGRESS.md.
+- One branch and one pull request per task (frontend/<nn>-<name>, PR into main). Never commit or push to main, never merge or approve PRs: Jithendra reviews and merges.
+- Run npm run lint and npm run build before every commit. Commit small with clear messages, authored by me only: no Co-Authored-By line, no "Generated with" footer, no AI names in commits or PR text. Never force-push, rebase pushed branches or rewrite history; update a branch with git merge origin/main. Stage only frontend/, amplify.yml and docs/PROGRESS.md.
+- When a task is ready, push the branch, open the PR with the template filled in, and give me the link.
 - Never commit .env.local, URLs, keys or account IDs. Ask me before adding any new library or service.
 - Don't build the map until I tell you which library we chose; keep a placeholder in components/Map.tsx.
 ```
 
-## 6. Who to ask
+## 6. How Jithendra reviews your PRs
+
+For each PR, Jithendra checks:
+1. **Files changed** only touch `frontend/`, `amplify.yml` or your rows in `docs/PROGRESS.md`.
+2. No `.env`, URLs, keys or account IDs in the diff.
+3. No AI lines in commits or the PR text.
+4. `lib/types.ts` still matches PRD §9.
+5. Screenshots look right; if Amplify PR previews are on, the preview link works.
+
+Then he either **approves and merges** (using "Create a merge commit", which keeps your commits and authorship) or leaves comments. He deletes the branch after merging.
+
+## 7. Who to ask
 - **Product, API or backend questions:** Jithendra
 - **Anything in the PRD that looks wrong:** say so early, because it's cheaper to fix on Friday than on Sunday.
