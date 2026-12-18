@@ -6,6 +6,7 @@ import type { Activity, EstimateResponse } from "@/lib/types";
 import { DEMO_PLACES, type Place } from "@/lib/places";
 import { ActivityPicker } from "./ActivityPicker";
 import { LocationPicker } from "./LocationPicker";
+import { MapView } from "./Map";
 import { EvidencePanel } from "./EvidencePanel";
 import { NearestStationCard } from "./NearestStationCard";
 import { Timeline } from "./Timeline";
@@ -87,6 +88,7 @@ export function SaansApp() {
               <NearestStationCard nearest={shown.nearest_station} now={shown.now} />
               <Timeline timeline={shown.timeline} bestWindow={shown.best_window} nowHour={shown.now.hour} />
               <EvidencePanel evidence={shown.now.evidence} />
+              <MapView value={place} onPick={setPlace} />
             </div>
           </div>
         )}
