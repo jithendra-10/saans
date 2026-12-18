@@ -14,6 +14,7 @@ import { EvidencePanel } from "./EvidencePanel";
 import { LocationPicker } from "./LocationPicker";
 import { MapView } from "./Map";
 import { NearestStationCard } from "./NearestStationCard";
+import { ShareButton } from "./ShareButton";
 import { ResultSkeleton } from "./Skeleton";
 import { Timeline } from "./Timeline";
 import { VerdictCard } from "./VerdictCard";
@@ -128,6 +129,7 @@ function SaansScreen() {
           {shown && (
             <div className={`grid gap-4 transition-opacity ${loading ? "opacity-60" : ""}`}>
               <VerdictCard data={shown} />
+              <ShareButton data={shown} place={place} />
               <NearestStationCard nearest={shown.nearest_station} now={shown.now} />
               <Timeline timeline={shown.timeline} bestWindow={shown.best_window} nowHour={shown.now.hour} />
               <EvidencePanel evidence={shown.now.evidence} />

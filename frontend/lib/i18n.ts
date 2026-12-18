@@ -115,6 +115,16 @@ const en = {
   errServerBody: "The server couldn't answer just now. Please try again in a moment.",
   tryAgain: "Try again",
 
+  share: "Share today's verdict",
+  shareMaking: "Making image…",
+  shareSaved: "Image saved. Share it from your downloads.",
+  shareFailed: "Couldn't make the image. Please try again.",
+  shareHeadline: "When to go out today",
+  shareNow: "Now",
+  shareBest: "Best time today",
+  shareFooter: "Not medical advice · Data: CPCB via data.gov.in",
+  shareText: (place: string, verdict: string) => `Saans for ${place}: ${verdict}`,
+
   aboutData: "About the data",
   aboutBefore:
     "Readings come from the Central Pollution Control Board (CPCB) real-time air-quality feed, published on",
@@ -239,6 +249,16 @@ const hi: Dict = {
   errServerTitle: "हमारी तरफ़ कुछ गड़बड़ हुई",
   errServerBody: "सर्वर अभी जवाब नहीं दे पाया। थोड़ी देर में फिर कोशिश करें।",
   tryAgain: "फिर कोशिश करें",
+
+  share: "आज की सलाह शेयर करें",
+  shareMaking: "इमेज बन रही है…",
+  shareSaved: "इमेज सेव हो गई। डाउनलोड से शेयर करें।",
+  shareFailed: "इमेज नहीं बन पाई। फिर कोशिश करें।",
+  shareHeadline: "आज बाहर कब जाएँ",
+  shareNow: "अभी",
+  shareBest: "आज का सबसे अच्छा समय",
+  shareFooter: "डॉक्टरी सलाह नहीं · डेटा: CPCB, data.gov.in",
+  shareText: (place, verdict) => `${place} के लिए साँस: ${verdict}`,
 
   aboutData: "डेटा के बारे में",
   aboutBefore: "रीडिंग केंद्रीय प्रदूषण नियंत्रण बोर्ड (CPCB) की रियल-टाइम एयर-क्वालिटी फ़ीड से आती हैं, जो",

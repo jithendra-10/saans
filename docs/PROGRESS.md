@@ -42,7 +42,7 @@ The running log of what's done, what's next and what's blocking us. Update it wh
 - [x] 11. Polish: loading, errors, empty states, data credit, disclaimer
 - [x] 12. Compare places (Should)
 - [x] 13. Hindi toggle (Should)
-- [ ] 14. Share card (Should)
+- [x] 14. Share card (Should)
 - [ ] 15. Write-up + demo video (with Jithendra)
 
 ## Gates (cut scope rather than move these)
