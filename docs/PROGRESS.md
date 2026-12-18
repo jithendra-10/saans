@@ -17,14 +17,14 @@ The running log of what's done, what's next and what's blocking us. Update it wh
 | M4 | 24 h timeline | ✅ Live | Modelled hourly from each station's 24 h min/avg/max + winter daily pattern (PRD §8.5) |
 | M5 | Best window and activity verdict | ✅ Live | Cleanest 2 h daylight block in the next 24 h; verdict per activity |
 | M6 | HTTP API `/estimate`, `/stations` | ✅ Live | API Gateway HTTP API → Lambda; URL is the SAM output `ApiUrl` (not in git) |
-| M7 | Web app (map, verdict, evidence, timeline) | 🚧 | Built on mock data (PR #1 merged); needs the live API URL, the map and Amplify |
+| M7 | Web app (map, verdict, evidence, timeline) | 🚧 | Live on Amplify with the live API (PRs #1, #2); map still to do |
 | M8 | "Nearest station" comparison | ✅ | API `nearest_station` + frontend card |
 | M9 | Demo places | ✅ | 6 places in the frontend, all return live answers; campus grounds for the brief added to Dundi's Task 17 |
 | M10 | Compare grounds (the brief's main question) | ✅ API · ⏳ UI | `GET /compare`: one ground + time, last-reported times and reporting history from DynamoDB; UI is Dundi's Task 16 |
 | S3 | Open-Meteo forecast for the hourly shape | ✅ Live | Calibrated to each spot's measured 24 h range; winter pattern as fallback |
 | S1, S2, S4, S5 | Compare, Hindi, share, search | 🚧 | Frontend built on mock data |
 | — | Docs: PRD, architecture, progress | ✅ | `docs/` |
-| — | Amplify app connected to GitHub | ⏳ | Needs the frontend first |
+| — | Amplify app connected to GitHub | ✅ | Live at https://saans.amplify.app, builds from `main`, `NEXT_PUBLIC_API_URL` set in the console |
 | — | Demo video and write-up | ⏳ | Sunday |
 
 **History collected so far:** since Fri 18 Dec 15:00 IST (3 snapshots in S3 by 16:45). One more station-hour set arrives every hour.
@@ -40,7 +40,7 @@ The running log of what's done, what's next and what's blocking us. Update it wh
 - [x] 7. "Nearest station" comparison
 - [x] 8. Location picking + demo places
 - [ ] 9. Map (after the library is decided)
-- [ ] 10. Amplify deployment (gate G3)
+- [x] 10. Amplify deployment (gate G3) (Jithendra, Fri 18 Dec 21:05)
 - [x] 11. Polish: loading, errors, empty states, data credit, disclaimer
 - [x] 12. Compare places (Should) → superseded by 16
 - [x] 13. Hindi toggle (Should)
@@ -56,7 +56,7 @@ The running log of what's done, what's next and what's blocking us. Update it wh
 |---|---|---|
 | G1: Collector live, docs written | Fri 18 Dec, 18:00 | ✅ |
 | G2: `/estimate` API deployed and returning real answers | Fri 18 Dec, 23:59 | ✅ 18:12 |
-| G3: Web app live on Amplify, end to end | Sat 19 Dec, 14:00 | ⏳ |
+| G3: Web app live on Amplify, end to end | Sat 19 Dec, 14:00 | ✅ Fri 18 Dec, 21:05 |
 | G4: Feature freeze, full video dry run | Sat 19 Dec, 22:00 | ⏳ |
 | G5: Video uploaded, repo public, write-up done | Sun 20 Dec, 19:00 | ⏳ |
 | G6: Submitted | Sun 20 Dec, 21:00 | ⏳ |
@@ -64,7 +64,7 @@ The running log of what's done, what's next and what's blocking us. Update it wh
 ## Next steps (in order)
 1. **Jithendra:** merge the `frontend/16-18-compare-grounds` PR (Tasks 16–18 and a visual refresh). **Dundi:** pull main before starting anything new; set `NEXT_PUBLIC_API_URL` in `frontend/.env.local` (URL shared privately).
 2. **Team:** decide the map library, then Dundi builds Task 9.
-3. **Dundi + Jithendra:** connect Amplify to GitHub, set `NEXT_PUBLIC_API_URL` there (gate G3).
+3. **Jithendra:** point `saans.jithendra.dev` at the Amplify app (two CNAMEs in Hostinger).
 
 ## Blockers and open decisions
 | Item | Owner | Status |
@@ -97,6 +97,9 @@ The running log of what's done, what's next and what's blocking us. Update it wh
 | Fri 18 Dec | High confidence when ≥ 75 % of nearby fresh stations are within one AQI band of the middle one | One outlier among 9 stations shouldn't make the answer "medium" |
 
 ## Log
+
+### Fri 18 Dec 2026 (deploy)
+- **21:05:** Amplify app `saans` connected to GitHub (`main`, app root `frontend`); live at https://saans.amplify.app on real CPCB data. Gate G3 met a day early. Browser location works.
 
 ### Fri 18 Dec 2026 (frontend, Jithendra)
 - **20:20:** Tasks 16–18 on branch `frontend/16-18-compare-grounds`: "Plan practice" is now the main tab (recommendation, ground × hour grid with weak-data rows hatched, ground cards with each station's last report and reporting record); "Check one spot" is the second tab. New look: haze/pitch-green/clay palette, Big Shoulders display face. Checked live at 360 px and desktop, English and Hindi.

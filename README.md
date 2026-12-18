@@ -14,7 +14,7 @@ Built for AWS Winter Hacks 2026 (idea: *Clear Air Window*).
 - [x] Estimate API for any location: AQI with confidence and evidence, 24 h timeline, best window and a verdict per activity (`GET /estimate`, `GET /stations`)
 - [x] Compare grounds for the cricket captain: one recommended ground and time, when each station last reported and how reliably (from DynamoDB) (`GET /compare`)
 - [x] Web app (Next.js) on mock data
-- [ ] Web app on live data, with a map, on Amplify
+- [x] Web app on live data, on Amplify: **https://saans.amplify.app** (map still to come)
 
 ## Architecture
 
@@ -59,7 +59,7 @@ sam deploy --parameter-overrides CpcbApiKey=<your key>   # collects all of India
 
 ## Built with
 
-- AWS Lambda, EventBridge Scheduler, DynamoDB, S3, AWS SAM; Amplify Hosting (planned)
+- AWS Lambda, EventBridge Scheduler, DynamoDB, S3, AWS SAM; Amplify Hosting
 - Next.js, React, TypeScript, Tailwind CSS
 - AI coding tools: Claude Code (Anthropic)
 
