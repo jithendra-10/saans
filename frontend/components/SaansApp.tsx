@@ -6,6 +6,7 @@ import { dayLabel, timeLabel } from "@/lib/format";
 import { DEMO_PLACES, type Place } from "@/lib/places";
 import type { Activity, EstimateResponse } from "@/lib/types";
 import { ActivityPicker } from "./ActivityPicker";
+import { ComparePlaces } from "./ComparePlaces";
 import { ErrorState } from "./ErrorState";
 import { Footer } from "./Footer";
 import { EvidencePanel } from "./EvidencePanel";
@@ -104,6 +105,7 @@ export function SaansApp() {
               <EvidencePanel evidence={shown.now.evidence} />
             </div>
           )}
+          <ComparePlaces current={place} activity={activity} />
           <MapView value={place} onPick={setPlace} />
         </div>
       </main>
