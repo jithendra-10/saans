@@ -12,7 +12,7 @@ from decimal import Decimal
 
 import boto3
 
-from cpcb import fetch_records, group_readings, latest_by_station
+from cpcb import fetch_records, group_readings, merge_latest
 
 TABLE = os.environ["TABLE"]
 BUCKET = os.environ["BUCKET"]
@@ -44,6 +44,15 @@ def to_item(reading: dict) -> dict:
     return item
 
 
+def previous_latest() -> list[dict]:
+    """The stations in the current latest.json, or [] on the first run."""
+    try:
+        return json.loads(s3.get_object(Bucket=BUCKET, Key="latest.json")["Body"].read())["stations"]
+    except Exception as err:  # first run, or unreadable: carry on with this run's readings alone
+        print(f"no previous latest.json: {err!r}")
+        return []
+
+
 def handler(event: dict, context: object) -> dict:
     run_at = datetime.now(timezone.utc)
     records = fetch_records(API_KEY, STATES)
@@ -58,7 +67,7 @@ def handler(event: dict, context: object) -> dict:
             batch.put_item(Item=to_item(reading))
 
     # One small file with every station's newest reading: the API reads this instead of scanning DynamoDB.
-    latest = latest_by_station(readings)
+    latest = merge_latest(previous_latest(), readings, run_at)
     if latest:
         s3.put_object(Bucket=BUCKET, Key="latest.json", ContentType="application/json",
                       Body=json.dumps({"generated_at": run_at.isoformat(), "stations": latest}).encode())

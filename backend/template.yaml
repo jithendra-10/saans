@@ -78,6 +78,8 @@ Resources:
             TableName: !Ref ReadingsTable
         - S3WritePolicy:
             BucketName: !Sub saans-raw-${AWS::AccountId}
+        - S3ReadPolicy:
+            BucketName: !Sub saans-raw-${AWS::AccountId}
       Events:
         Hourly:
           Type: ScheduleV2

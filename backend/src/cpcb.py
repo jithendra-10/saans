@@ -110,3 +110,16 @@ def latest_by_station(readings: list[dict]) -> list[dict]:
         if current is None or r["observed_at"] > current["observed_at"]:
             latest[r["station"]] = r
     return sorted(latest.values(), key=lambda r: r["station"])
+
+
+KEEP_PREVIOUS_HOURS = 48
+
+
+def merge_latest(previous: list[dict], readings: list[dict], now: datetime) -> list[dict]:
+    """latest.json for this run: this run's newest readings, plus stations from the previous file that this
+    run didn't bring (a partial fetch, or a station that skipped an hour), unless they are over 48 h old.
+    Without this, one partial fetch would drop the missing stations for a whole hour."""
+    # observed_at strings are IST ("…+05:30"), so compare against an IST string.
+    cutoff = (now.astimezone(IST) - timedelta(hours=KEEP_PREVIOUS_HOURS)).isoformat()
+    kept = [r for r in previous if r.get("observed_at", "") >= cutoff]
+    return latest_by_station(kept + readings)

@@ -64,3 +64,18 @@ def test_fetch_records_keeps_partial_data_when_a_later_page_fails():
 def test_fetch_records_stops_on_empty_page():
     out = fetch_records("k", [], get=lambda url: {"total": 50, "records": []})
     assert out == []
+
+
+def test_merge_latest_keeps_stations_a_partial_run_missed():
+    from datetime import datetime
+    from cpcb import IST, merge_latest
+
+    def r(name, at):
+        return {"station": name, "observed_at": at, "lat": 28.6, "lon": 77.2, "pollutants": {"PM2.5": {"avg": 100}}}
+
+    now = datetime(2026, 12, 18, 20, 45, tzinfo=IST)
+    previous = [r("A", "2026-12-18T19:00:00+05:30"), r("B", "2026-12-18T19:00:00+05:30"),
+                r("Old", "2026-12-16T10:00:00+05:30")]
+    run = [r("A", "2026-12-18T20:00:00+05:30")]  # the fetch stopped before B
+    merged = {m["station"]: m["observed_at"] for m in merge_latest(previous, run, now)}
+    assert merged == {"A": "2026-12-18T20:00:00+05:30", "B": "2026-12-18T19:00:00+05:30"}
