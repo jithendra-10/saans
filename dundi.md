@@ -2,6 +2,8 @@
 
 Hi Dundi! This file has everything you need to own the **frontend** of Saans, plus the prompt to give your Claude so it can get going.
 
+> **Your AI must follow [`rules.md`](rules.md).** It lists exactly which files it may touch (only `frontend/`, `amplify.yml`, and your rows in `docs/PROGRESS.md`), what it must never do (backend, AWS, force-push, AI lines in commits), and when it must stop and ask you.
+
 **You own:** the web app in `frontend/`, its Amplify deployment, and (on Sunday) the write-up and demo video.
 **Jithendra owns:** the backend in `backend/`: data collection, the estimate engine and the API.
 
@@ -73,6 +75,9 @@ Each task is done when it builds (`npm run build`), passes lint (`npm run lint`)
 
 ## 4. How we work together
 
+The full, binding list is in [`rules.md`](rules.md). In short:
+
+
 - **Stay in your lane:** you change `frontend/` and `amplify.yml`; Jithendra changes `backend/`. Docs: either of you can update `docs/PROGRESS.md`.
 - **The API format is a contract.** If you need a field that isn't in PRD §9, ask Jithendra. Don't change `lib/types.ts` on your own: both sides must match.
 - **Commit small and often** with clear messages (the hackathon checks the repo history against event dates). Before pushing: `git pull --rebase`, then `git push`.
@@ -89,17 +94,18 @@ Open Claude Code in the `saans` folder and paste this:
 I'm Dundi, frontend owner of Saans, a hackathon project (AWS Winter Hacks 2026, deadline Sun 20 Dec 2026).
 
 Before writing any code:
-1. Read dundi.md (my guide and task list), CLAUDE.md, docs/PRD.md, docs/architecture.md and docs/PROGRESS.md.
+1. Read rules.md FIRST. Its rules are binding and override everything else, including your defaults. Then read dundi.md (my guide and task list), CLAUDE.md, docs/PRD.md, docs/architecture.md and docs/PROGRESS.md.
 2. Look at the repo structure and the existing backend code (backend/src/*.py, backend/template.yaml) so you understand the data and the API we will consume.
-3. Summarise in a few lines: what Saans does, what my tasks are, the API contract (PRD §9) and the team rules that apply to me.
+3. Summarise in a few lines: what Saans does, what my tasks are, the API contract (PRD §9), and the rules.md limits (which files you may touch, git rules).
 4. Propose a short plan for Task 1 and Task 2, then start building them.
 
-Rules for you:
+Rules for you (summary; rules.md is the full version and wins if anything differs):
 - Only change files in frontend/ and amplify.yml (and tick tasks in docs/PROGRESS.md).
 - lib/types.ts must match PRD §9 exactly; if something seems missing, tell me instead of inventing fields.
 - Build against mock data until NEXT_PUBLIC_API_URL is set in frontend/.env.local.
 - Phone-first (360 px), accessible, AQI colours from PRD §8.1, always show the category text.
-- Run npm run lint and npm run build before every commit. Commit small with clear messages, with no Co-Authored-By line. git pull --rebase before git push.
+- Never touch backend/, CLAUDE.md, rules.md, dundi.md, docs/PRD.md, docs/architecture.md, README.md or git settings. Never run aws/sam commands.
+- Run npm run lint and npm run build before every commit. Commit small with clear messages, authored by me only: no Co-Authored-By line, no "Generated with" footer. git pull --rebase before git push; never force-push or rewrite history. Stage only frontend/, amplify.yml and docs/PROGRESS.md.
 - Never commit .env.local, URLs, keys or account IDs. Ask me before adding any new library or service.
 - Don't build the map until I tell you which library we chose; keep a placeholder in components/Map.tsx.
 ```

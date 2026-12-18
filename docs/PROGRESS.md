@@ -27,6 +27,24 @@ The running log of what's done, what's next and what's blocking us. Update it wh
 
 **History collected so far:** since Fri 18 Dec 15:00 IST (3 snapshots in S3 by 16:45). One more station-hour set arrives every hour.
 
+## Frontend tasks (Dundi, see `dundi.md` §3)
+
+- [ ] 1. Scaffold `frontend/` (Next.js, TS, Tailwind, fonts, AQI colour tokens)
+- [ ] 2. Types + mock data + API client
+- [ ] 3. Verdict card
+- [ ] 4. Activity picker
+- [ ] 5. Evidence panel
+- [ ] 6. Timeline
+- [ ] 7. "Nearest station" comparison
+- [ ] 8. Location picking + demo places
+- [ ] 9. Map (after the library is decided)
+- [ ] 10. Amplify deployment (gate G3)
+- [ ] 11. Polish: loading, errors, empty states, data credit, disclaimer
+- [ ] 12. Compare places (Should)
+- [ ] 13. Hindi toggle (Should)
+- [ ] 14. Share card (Should)
+- [ ] 15. Write-up + demo video (with Jithendra)
+
 ## Gates (cut scope rather than move these)
 
 | Gate | Due | Status |
