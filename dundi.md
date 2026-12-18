@@ -127,7 +127,7 @@ For each PR, Jithendra checks:
 4. `lib/types.ts` still matches PRD §9.
 5. Screenshots look right; if Amplify PR previews are on, the preview link works.
 
-Then he either **approves and merges** (using "Create a merge commit", which keeps your commits and authorship) or leaves comments. He deletes the branch after merging.
+Then he either **approves and merges** (using "Create a merge commit", which keeps your commits and authorship) or leaves comments. GitHub deletes the branch automatically after the merge.
 
 ## 7. Who to ask
 - **Product, API or backend questions:** Jithendra

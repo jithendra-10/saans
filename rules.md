@@ -76,7 +76,7 @@ Every change reaches `main` through a **pull request that Jithendra reviews and 
 ### Never
 - Commit or push to `main` directly
 - `git push --force` or `--force-with-lease`, `git reset --hard` on pushed commits, `git commit --amend` on pushed commits, rebasing pushed branches, or any history rewrite
-- Delete branches or tags (Jithendra deletes merged branches), or `--no-verify`
+- Delete branches or tags, or `--no-verify`
 - Close, merge or approve PRs, or change repo settings
 
 ## 6. Secrets and privacy
