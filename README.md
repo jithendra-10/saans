@@ -44,10 +44,12 @@ sam deploy --parameter-overrides CpcbApiKey=<your key>   # collects all of India
 ## Data and credits
 
 - Air-quality readings: Central Pollution Control Board (CPCB), via [data.gov.in](https://data.gov.in), under the Government Open Data License – India.
+- Open-source libraries: [Next.js](https://nextjs.org) (MIT), [React](https://react.dev) (MIT), [Tailwind CSS](https://tailwindcss.com) (MIT), [TypeScript](https://www.typescriptlang.org) (Apache-2.0); fonts: [Noto Sans and Noto Sans Devanagari](https://fonts.google.com/noto) (SIL Open Font License).
 
 ## Built with
 
-- AWS Lambda, EventBridge Scheduler, DynamoDB, S3, AWS SAM
+- AWS Lambda, EventBridge Scheduler, DynamoDB, S3, AWS SAM; Amplify Hosting (planned)
+- Next.js, React, TypeScript, Tailwind CSS
 - AI coding tools: Claude Code (Anthropic)
 
 ## License
