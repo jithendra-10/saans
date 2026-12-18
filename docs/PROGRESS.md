@@ -64,7 +64,7 @@ The running log of what's done, what's next and what's blocking us. Update it wh
 ## Next steps (in order)
 1. **Jithendra:** merge the `frontend/16-18-compare-grounds` PR (Tasks 16–18 and a visual refresh). **Dundi:** pull main before starting anything new; set `NEXT_PUBLIC_API_URL` in `frontend/.env.local` (URL shared privately).
 2. **Team:** decide the map library, then Dundi builds Task 9.
-3. **Jithendra:** point `saans.jithendra.dev` at the Amplify app (two CNAMEs in Hostinger).
+3. **Both:** record the demo video on https://saans.amplify.app (kept on purpose: the URL itself shows it runs on Amplify).
 
 ## Blockers and open decisions
 | Item | Owner | Status |
