@@ -6,7 +6,7 @@ Every winter morning across North India people decide whether to go for the morn
 
 Built for AWS Winter Hacks 2026 (idea: *Clear Air Window*).
 
-**Docs:** [PRD](docs/PRD.md) · [Architecture and workflows](docs/architecture.md) · [Progress](docs/PROGRESS.md)
+**Docs:** [PRD](docs/PRD.md) · [Architecture and workflows](docs/architecture.md) · [Progress](docs/PROGRESS.md) · [Frontend guide (Dundi)](dundi.md)
 
 ## Status
 

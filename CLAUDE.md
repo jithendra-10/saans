@@ -4,6 +4,8 @@ Saans tells people in North India when the air is safe to go out at their exact 
 
 Read `docs/PRD.md` first: it is the source of truth for scope, the data contract and the API. `docs/architecture.md` has the diagrams and workflows. Update `docs/PROGRESS.md` whenever something ships or a decision is made.
 
+**Ownership:** Jithendra owns `backend/`; Dundi owns `frontend/` and `amplify.yml` (her task list is in `dundi.md`). Don't edit the other person's area; the API format in PRD §9 is the contract between them.
+
 ## Stack
 - **Backend:** Python 3.12 Lambda in `backend/src/`, deployed with AWS SAM (`backend/template.yaml`)
 - **AWS:** EventBridge Scheduler, Lambda, DynamoDB, S3; later API Gateway HTTP API + Amplify Hosting for the frontend
