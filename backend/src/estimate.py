@@ -271,10 +271,11 @@ def verdict(activity: str, now_aqi: float, window: tuple[datetime, datetime, flo
 
 
 def estimate(stations: list[Station], lat: float, lon: float, now: datetime, activity: str = "walk",
-             forecast: dict[datetime, dict[str, float | None]] | None = None) -> dict:
+             forecast: dict[datetime, dict[str, float | None]] | None = None, ahead_hours: int = 0) -> dict:
     """The /estimate response (PRD §9) for a point and an activity.
 
     `forecast` is the Open-Meteo hourly PM forecast for the point (µg/m³, IST hours), or None.
+    `ahead_hours` (up to 24) also adds `ahead`: the expected AQI for each of the next hours, for /compare.
     """
     if not (-90 <= lat <= 90 and -180 <= lon <= 180):
         raise ValueError("lat/lon out of range")
@@ -380,6 +381,10 @@ def estimate(stations: list[Station], lat: float, lon: float, now: datetime, act
             "confidence": "low" if level == "low" else "medium",
         },
         "verdict": verdict(activity, now_aqi, window, now, expected),
+        **({"ahead": [{
+            "hour": t.isoformat(), "aqi": round(v), "category": category(v), "confidence": hour_conf(t),
+        } for t, v in expected.items() if now_hour < t <= now_hour + timedelta(hours=min(ahead_hours, 24))]}
+           if ahead_hours else {}),
     }
 
 

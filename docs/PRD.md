@@ -280,6 +280,7 @@ The response has `cache-control: public, max-age=60`.
       "now": {"aqi": 209, "category": "Poor", "confidence": "high",
               "confidence_reason": "5 stations within 2 km reported in the last 2 hours and agree"},
       "best_window": {"start": "…", "end": "…", "aqi": 110, "category": "Moderate", "confidence": "medium"},
+      "hours": [{"hour": "2026-12-18T21:00:00+05:30", "aqi": 262, "category": "Poor", "confidence": "medium"}],
       "verdict": {"activity": "sport", "level": "stay_in", "text": "…"},
       "forecast_source": "open-meteo",
       "nearest_station": {"station": "IIT Delhi, Delhi - IITM", "distance_km": 0.3, "aqi": 233, "category": "Poor", "age_hours": 1},
@@ -296,6 +297,7 @@ The response has `cache-control: public, max-age=60`.
 ```
 - **How the pick works:** each ground's best window (§8.5) is multiplied by a penalty for weaker evidence (high ×1.0, medium ×1.15, low ×1.35), and the lowest wins. So a ground that only *looks* cleaner because its one reading is far away or hours old doesn't win by default. The text names that ground and why we trust it less. If the winner itself is low confidence, the text says "This is a guess: …" and names the best well-measured ground instead. If even the winner is above the activity's "short or masked" limit, it suggests practising indoors.
 - **`stations`** are the stations behind each ground's estimate (up to 8), with **when each last reported** and **how reliably it has been reporting**: `reported_hours` of the `checked_hours` our collector ran in the last 24 h, read from **DynamoDB**. `reported_hours` is `null` if we have no history for it. `flags` can include `stale` (> 2 h old), `stuck`, `far` (> 25 km) and `patchy` (reported fewer than half the checked hours).
+- **`hours`** are the next 24 hours for that ground (expected AQI per hour, with confidence), for a ground × hour view.
 - A ground with no usable station has `error` set and the other fields left out; it never fails the whole request. `recommendation` is `null` if no ground has a window.
 - Errors: `400` for a bad `grounds` value (fewer than 2, more than 5, or not numbers) or an unknown activity.
 

@@ -47,7 +47,7 @@ def ground_result(ground: dict, stations: list[Station], now: datetime, activity
                   forecast: Forecast | None, history: dict[str, list[str]], checked_hours: int) -> dict:
     base = {"name": ground["name"], "lat": ground["lat"], "lon": ground["lon"]}
     try:
-        r = estimate(stations, ground["lat"], ground["lon"], now, activity, forecast=forecast)
+        r = estimate(stations, ground["lat"], ground["lon"], now, activity, forecast=forecast, ahead_hours=24)
     except NoStations as err:
         return {**base, "error": str(err)}
     stations_out = []
@@ -64,6 +64,7 @@ def ground_result(ground: dict, stations: list[Station], now: datetime, activity
         **base, "error": None,
         "now": {k: r["now"][k] for k in ("aqi", "category", "confidence", "confidence_reason")},
         "best_window": r["best_window"],
+        "hours": r["ahead"],
         "verdict": r["verdict"],
         "forecast_source": r["forecast_source"],
         "nearest_station": r["nearest_station"],

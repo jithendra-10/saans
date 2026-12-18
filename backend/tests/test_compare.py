@@ -66,3 +66,10 @@ def test_low_confidence_winner_is_flagged_with_a_sure_alternative():
     assert rec["ground"] == "Ground B" and rec["confidence"] == "low"
     assert "This is a guess" in rec["text"] and "For a sure answer, Ground A" in rec["text"]
     assert "guess: we're guessing" not in rec["text"].lower()
+
+
+def test_each_ground_has_the_next_24_hours():
+    a = run()["grounds"][0]
+    assert len(a["hours"]) == 24
+    assert a["hours"][0]["hour"] == (NOW.replace(minute=0) + timedelta(hours=1)).isoformat()
+    assert {"hour", "aqi", "category", "confidence"} == set(a["hours"][0])
