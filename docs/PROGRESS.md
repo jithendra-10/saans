@@ -31,7 +31,7 @@ The running log of what's done, what's next and what's blocking us. Update it wh
 
 - [x] 1. Scaffold `frontend/` (Next.js, TS, Tailwind, fonts, AQI colour tokens)
 - [x] 2. Types + mock data + API client
-- [ ] 3. Verdict card
+- [x] 3. Verdict card
 - [ ] 4. Activity picker
 - [ ] 5. Evidence panel
 - [ ] 6. Timeline
