@@ -1,0 +1,306 @@
+# Saans: Product Requirements Document
+
+| | |
+|---|---|
+| **Product** | Saans (साँस, "breath") |
+| **One line** | When is the air safe to go out, right where you are, and how sure are we? |
+| **Event** | AWS Winter Hacks 2026 (WeMakeDevs × AWS), idea track **Clear Air Window** |
+| **Team** | Jithendra Gudidha, Dundi Naga Sree Kakarala |
+| **Deadline** | Sun 20 Dec 2026. Team target 21:00 IST; the submission form closes at midnight IST |
+| **Region** | AWS `ap-southeast-2` (Sydney), the only Region the project account allows |
+| **Status** | Collector live since Fri 18 Dec (see [PROGRESS.md](PROGRESS.md)) |
+| **Owner of this doc** | Jithendra. This is the source of truth for scope, data contracts and the API |
+
+---
+
+## 1. The problem
+
+Every winter, smog covers North India. In Delhi, PM2.5 routinely goes over 300 µg/m³, more than 5 times India's own 24-hour limit (60). Hundreds of millions of people live with it across the Indo-Gangetic plain.
+
+Every morning, people make small decisions about it:
+
+- Should I go for my morning walk now, or later?
+- Can the kids play outside after school today?
+- When should we hold cricket practice?
+- Is it safe to take my father, who has asthma, to the park?
+
+The tools they have today don't answer those questions well:
+
+1. **They show the "nearest station".** That station may be 8 km away, while a closer one 2 km away in another direction says something quite different.
+2. **They hide how old the number is.** CPCB stations often go quiet for hours. Most apps show a stale number as if it were current.
+3. **They show a number, not a decision.** "AQI 287" doesn't say *when* today is best, or whether it's fine for a 20-minute walk but not for a child's football match.
+4. **They are falsely precise.** There's no sign of how confident the number is, so people either ignore it or panic.
+
+**Who has it:** about 30 million people in Delhi NCR alone. Add to that Lucknow, Kanpur, Patna, Ludhiana, and the rest of the plain. It hits hardest for the elderly, children, people with asthma or COPD, outdoor workers, and anyone who exercises outside.
+
+## 2. What Saans does
+
+You pick a spot, or let the browser find you, and pick an activity. Saans answers:
+
+> **Go out between 2 pm and 4 pm today. Expected AQI around 180 (Moderate).**
+> Right now it's about 290 (Poor). Confidence: **medium**. Two stations within 4 km agree, but the closest one last reported 3 hours ago.
+> [Show evidence: the 4 stations used, distance, age, reading]
+
+### What makes it different (originality)
+
+Air-quality apps exist, and an earlier tour winner (The Vayu Project) also worked on air quality. Saans stands out in four ways:
+
+| Most AQI apps | Saans |
+|---|---|
+| Nearest station's number | **An estimate for your exact spot**, blending all nearby stations by distance and freshness |
+| No sign of uncertainty | **Confidence (high / medium / low) with the evidence**: which stations, how far, how old, and whether they agree |
+| A number | **A decision**: "go now / wait until 2 pm / stay in", for a specific activity and person |
+| Stale data shown as current | **Freshness is visible.** Stale stations count for less, and when everything is stale we say "we're guessing" |
+| Current hour only | **Our own history**: the collector has stored every station-hour since 18 Dec, which gives each place a daily pattern and a best window |
+
+**Demo moment:** we put Saans side by side with the "nearest station" number for the same spot. That number says 410 (Severe) because its sensor is stuck. Saans says about 260, with medium confidence, and shows why.
+
+## 3. Goals and non-goals
+
+### Goals
+1. A trustworthy estimate for any spot in India covered by CPCB stations, with honest confidence.
+2. A clear, activity-specific answer to "when today?".
+3. A live public link that judges can open, hosted on Amplify.
+4. A 3-minute video that shows the product working **and** AWS doing the work.
+
+### Non-goals (we will not build these)
+- Our own sensors or hardware
+- Training ML models (SageMaker) or any LLM features (Bedrock isn't available on our account)
+- User accounts or login (no Cognito)
+- Mobile apps (the web app must work well on a phone browser)
+- Medical advice: Saans gives general guidance based on India's official AQI categories and says so
+- Pollutants beyond PM2.5 and PM10 in the headline number (others appear only as extra evidence)
+
+## 4. Users and scenarios
+
+| Persona | Scenario | What they need from Saans |
+|---|---|---|
+| **Morning walker** (55, Delhi) | "Is 6:30 am OK, or should I go in the afternoon?" | A clear time window and a simple verdict |
+| **Parent / PE teacher** | "Can the kids play outside after school?" | A stricter threshold for children, and an answer for 3–5 pm |
+| **Campus cricket captain** (the official brief) | "Which ground, and what time, for practice this week?" | Compare 2–3 places and pick the best window |
+| **Carer of someone with asthma** | "Is it safe to take Papa to the park?" | The strictest threshold, a big "stay in" when needed, and confidence shown clearly |
+
+## 5. User stories
+
+1. As a user, I can **pick a location** by tapping a map, using my current location, or choosing a saved example (demo places), so I get an answer for *my* spot.
+2. As a user, I can **pick an activity**: a walk, a run or sport, children playing, or someone sensitive (asthma, elderly). The advice then matches the risk.
+3. As a user, I see a **verdict**: *Go*, *Go, but keep it short / wear a mask*, or *Stay in*, with the estimated AQI and category now.
+4. As a user, I see **the best window today**: the hours with the cleanest expected air, plus confidence.
+5. As a user, I can **open the evidence**: the stations used, their distance, how old their data is, their reading, and how much each counted.
+6. As a user, I see **a timeline for my spot**: the last 24 hours (estimated from real readings) and the rest of today (forecast), each hour coloured by AQI category.
+7. As a user, I can **compare places** (for example, two cricket grounds) and see which is cleaner, and when.
+8. As a user, I'm **warned clearly** when data is thin or stale ("low confidence: the nearest fresh station is 14 km away").
+9. *(Should)* As a user, I can switch the interface to **Hindi**.
+10. *(Should)* As a user, I can **share** today's verdict as an image or link on WhatsApp.
+11. *(Could)* As a user, I can **subscribe by email** to "tell me when the window opens".
+
+## 6. Scope (MoSCoW)
+
+### Must have (MVP, needed for the demo)
+| # | Feature | Notes |
+|---|---|---|
+| M1 | Hourly collector, all of India | ✅ Done. 4,011 records and 573 stations per run |
+| M2 | Latest snapshot `latest.json` written by the collector | For quick estimates without scanning DynamoDB |
+| M3 | Estimate engine: PM2.5 and PM10 at a point → estimated AQI, category, confidence, evidence | Pure Python, unit-tested (§8) |
+| M4 | Timeline: the last 24 h at a point, from stored history | Uses the same engine per hour |
+| M5 | Best window today, plus a verdict per activity | Uses the daily pattern from history (§8.5) |
+| M6 | HTTP API: `/estimate`, `/stations` | API Gateway HTTP API → Lambda |
+| M7 | Web app: map, location, activity, verdict card, evidence, timeline | Next.js on Amplify Hosting |
+| M8 | "Nearest station" comparison in the UI | Powers the demo moment |
+| M9 | Demo places preloaded (Delhi ×3, Noida, Gurugram, Lucknow) | Reliable demo |
+
+### Should have (if time allows, in this order)
+| # | Feature |
+|---|---|
+| S1 | Compare 2–3 places side by side (the cricket-captain story) |
+| S2 | Hindi UI toggle |
+| S3 | A better forecast for the rest of today using the Open-Meteo air-quality forecast (**free third-party API, needs team approval**) blended with our measured pattern |
+| S4 | Share card (image) |
+| S5 | Place search by name (needs a geocoder; **needs approval**) |
+
+### Could have
+| # | Feature |
+|---|---|
+| C1 | Email alert when the window opens (SNS email subscription plus an hourly check) |
+| C2 | Station health page: which stations are stuck or offline right now |
+
+## 7. Data
+
+### 7.1 Source
+- **CPCB "Real time Air Quality Index from various locations"**, on data.gov.in. Resource ID `3b01bcb8-0b14-4abf-b6f2-c1bfd384ba69`. Licence: Government Open Data License – India (credited in the README).
+- Each record covers one station, one pollutant and one hour. Fields: `country, state, city, station, last_update ("dd-mm-yyyy HH:MM:SS", IST), latitude, longitude, pollutant_id (PM2.5, PM10, NO2, SO2, CO, OZONE, NH3), min_value, max_value, avg_value`. Values arrive as strings, and missing readings as `"NA"`.
+- The feed only holds the **current** hour. History exists only because we store it.
+- Each team member gets a personal API key (free, 1,000 records per page). The key is kept in `.env` and the Lambda's environment, never in git.
+
+### 7.2 What we store
+| Store | Key | Content |
+|---|---|---|
+| S3 `saans-raw-<acct>` | `raw/YYYY/MM/DD/HHMM.json.gz` (run time, UTC) | The unmodified records from each run, for replay and audit |
+| S3 (M2) | `latest.json` | The latest reading per station (all of India, about 600 stations, around 100 KB) |
+| DynamoDB `ReadingsTable` | `pk = STATION#<name>`, `sk = <observed_at ISO +05:30>` | station, city, state, lat, lon, observed_at, `pollutants {id: {min, avg, max}}` |
+
+### 7.3 Data quality issues we must handle
+- Stations that stop reporting: their `last_update` falls behind.
+- **Stuck sensors**, the same value for many hours. We detect these from history and give them less weight.
+- `NA` values, and stations that report only some pollutants.
+- Duplicate or extra spaces in station names. We trim them and key on the name.
+- **Open question to settle by Fri night:** is `avg_value` a 24-hour rolling average or the hourly value? We'll check how it changes from hour to hour in our history. This decides whether "now" means the last hour or the last 24 hours. Either way, the UI will label it honestly.
+
+## 8. How the estimate works
+
+### 8.1 AQI scale
+We use India's **National AQI (NAQI)** breakpoints and categories for PM2.5 and PM10 (µg/m³):
+
+| Category | AQI | PM2.5 | PM10 | Colour |
+|---|---|---|---|---|
+| Good | 0–50 | 0–30 | 0–50 | dark green |
+| Satisfactory | 51–100 | 31–60 | 51–100 | light green |
+| Moderate | 101–200 | 61–90 | 101–250 | yellow |
+| Poor | 201–300 | 91–120 | 251–350 | orange |
+| Very Poor | 301–400 | 121–250 | 351–430 | red |
+| Severe | 401–500 | 250+ | 430+ | maroon |
+
+Sub-indices are linearly interpolated within each band. Our headline number is **"estimated AQI (PM-based)"**: the higher of the PM2.5 and PM10 sub-indices. The official AQI needs at least 3 pollutants, so the label says so.
+
+### 8.2 Estimate at a point (inverse-distance weighting)
+For a point P and an hour H:
+1. Take stations within **25 km** of P that have a PM2.5 or PM10 value for hour H or earlier, up to 3 hours old.
+2. Weight each station: `w = 1 / max(d, 0.5 km)² × freshness`, where freshness is 1.0 at 0–1 h old, 0.6 at 2 h and 0.3 at 3 h. A station flagged as stuck gets × 0.3.
+3. Estimate = Σ wᵢ·valueᵢ / Σ wᵢ, per pollutant. Then compute the sub-indices and the headline AQI.
+4. Return the stations used, with distance, age, value and weight share. This is the **evidence**.
+
+### 8.3 Confidence
+| Level | Rule (all conditions in the row) |
+|---|---|
+| **High** | ≥ 2 fresh stations (≤ 1 h) within 5 km, **and** their values fall within one AQI category of each other |
+| **Medium** | ≥ 1 fresh station within 10 km, **or** high-level coverage but the stations disagree |
+| **Low** | Everything else: the nearest fresh station is over 10 km away, or all data is over 1 h old. The UI says "we're guessing" |
+
+The UI always gives the reason in plain words ("2 stations within 4 km agree; the closest reported 3 hours ago").
+
+### 8.4 "Nearest station" comparison
+This is the single nearest station's latest value, without weighting or freshness checks: what a typical app shows. It sits next to our estimate, and we highlight cases where the two differ by a category or more.
+
+### 8.5 Best window today
+1. **Daily pattern:** for the stations near P, compare each hour of the day with the station's daily average, using stored history. Before enough history exists, fall back to a default winter pattern for North India: cleanest around 13:00–17:00, worst around 22:00–08:00, as the mixing height rises and falls.
+2. **Forecast for the remaining hours today** = current estimate × (pattern[hour] / pattern[now]). With S3 approved, blend in the Open-Meteo forecast.
+3. **Best window** = the 2-hour block with the lowest expected AQI between now and 21:00. The forecast confidence is never higher than *medium*.
+4. **Verdict per activity** (the AQI each activity can tolerate):
+
+| Activity | Go | Short or masked | Stay in |
+|---|---|---|---|
+| Walk (healthy adult) | ≤ 200 | 201–300 | > 300 |
+| Run / sport | ≤ 100 | 101–200 | > 200 |
+| Children playing | ≤ 100 | 101–200 | > 200 |
+| Sensitive (asthma, elderly, heart) | ≤ 100 | 101–150 | > 150 |
+
+These follow the CPCB health advice for each NAQI category, and the UI notes that this is general guidance, not medical advice.
+
+## 9. API contract
+
+Base URL comes from the SAM output `ApiUrl`. It's set in the frontend as `NEXT_PUBLIC_API_URL` and is never committed.
+
+### `GET /estimate?lat=28.61&lon=77.21&activity=walk`
+`activity` is one of `walk | sport | children | sensitive`. Defaults to `walk`.
+
+```json
+{
+  "location": {"lat": 28.61, "lon": 77.21},
+  "generated_at": "2026-12-18T16:40:00+05:30",
+  "now": {
+    "hour": "2026-12-18T16:00:00+05:30",
+    "pm25": 212.4, "pm10": 301.0,
+    "aqi": 352, "category": "Very Poor", "dominant": "PM2.5",
+    "confidence": "medium",
+    "confidence_reason": "2 stations within 4 km agree; the closest reported 3 hours ago",
+    "evidence": [
+      {"station": "ITO, Delhi - CPCB", "distance_km": 1.8, "age_hours": 3,
+       "pm25": 240.0, "pm10": 330.0, "weight": 0.41, "flags": ["stale"]}
+    ]
+  },
+  "nearest_station": {"station": "ITO, Delhi - CPCB", "distance_km": 1.8, "aqi": 410,
+                      "category": "Severe", "age_hours": 3},
+  "timeline": [
+    {"hour": "2026-12-17T17:00:00+05:30", "aqi": 298, "category": "Poor",
+     "kind": "observed", "confidence": "high"},
+    {"hour": "2026-12-18T18:00:00+05:30", "aqi": 330, "category": "Very Poor",
+     "kind": "forecast", "confidence": "low"}
+  ],
+  "best_window": {"start": "2026-12-18T14:00:00+05:30", "end": "2026-12-18T16:00:00+05:30",
+                  "aqi": 180, "category": "Moderate", "confidence": "medium"},
+  "verdict": {"activity": "walk", "level": "wait",
+              "text": "Go out between 2 pm and 4 pm. Right now it's Very Poor."}
+}
+```
+`verdict.level` is one of `go | caution | wait | stay_in`. Errors: `400` for bad coordinates or activity; `404` with `"no stations within 25 km"` when the point is out of coverage.
+
+### `GET /stations`
+The latest reading per station for the map: `[{station, city, state, lat, lon, observed_at, age_hours, aqi, category, pm25, pm10}]`. It's read from `latest.json` and cached for 5 minutes.
+
+## 10. Architecture (summary)
+
+Full diagrams and flows are in [architecture.md](architecture.md).
+
+| AWS service | Role in Saans |
+|---|---|
+| **EventBridge Scheduler** | Runs the collector every hour at :45 IST (about 30 min after CPCB publishes) |
+| **Lambda** (Python 3.12, arm64) | `collector`: fetch, store, write `latest.json`. `api`: estimate, timeline, best window |
+| **S3** | Raw snapshots (audit and replay) and `latest.json` |
+| **DynamoDB** (on-demand) | Hourly history per station, the base for timelines and patterns |
+| **API Gateway HTTP API** | Public JSON API with CORS |
+| **Amplify Hosting** | The Next.js web app, deployed automatically from GitHub `main` |
+| **CloudWatch Logs** | Run summaries and errors for every Lambda |
+| **AWS SAM / CloudFormation** | All infrastructure as code (`backend/template.yaml`) |
+| *SNS (Could, C1)* | Email alert when the window opens |
+
+**Other tools:** Next.js (App Router, TypeScript, Tailwind) for the frontend. For the map we propose Leaflet with OpenStreetMap tiles (free, credited; **needs approval**). The alternative is Amazon Location Service, a new AWS service that also needs approval.
+
+## 11. Non-functional requirements
+- **Speed:** `/estimate` returns in under 800 ms warm. `/stations` returns in under 300 ms.
+- **Cost:** under $2 for the whole event, inside the $120 credits and the $20 monthly limit. Expected: about 24 collector runs a day, a few thousand API calls, and a few MB of storage.
+- **Reliability:** the collector is idempotent, so re-runs overwrite the same station-hour. A failed page keeps partial data. If a run is missed, the UI shows older data with lower confidence.
+- **Security:** no secrets in git. The API key is a NoEcho SAM parameter. The S3 bucket blocks public access. Lambda roles are least-privilege (SAM policy templates).
+- **Accessibility:** colour is never the only signal (the category text is always shown), good contrast, tap targets of at least 44 px, works on a 360 px wide phone.
+- **Honesty:** every number shows its age and confidence, and the UI uses no wording that implies false precision.
+
+## 12. Success criteria (for the demo)
+1. Opening the Amplify link and tapping a Delhi spot shows a verdict, best window, evidence and a 24 h timeline within 2 seconds.
+2. At least one demo spot where "nearest station" and Saans clearly differ, with the evidence explaining why.
+3. Confidence is *high* in central Delhi and *low* in a rural spot, for clear, visible reasons.
+4. Every AWS service in §10 is shown in the video (console or logs).
+5. No errors in CloudWatch during a full demo run.
+
+## 13. Judging criteria → how we address them
+| Criterion (official) | Our answer |
+|---|---|
+| Idea and impact | A daily decision for hundreds of millions of people. It's honest about uncertainty, which no common app is |
+| Built on AWS | A serverless pipeline: Scheduler → Lambda → S3/DynamoDB → API Gateway → Amplify. All in SAM and shown in the video |
+| Design and usability | One question, one answer, evidence one tap away. Phone-first, with a Hindi option |
+| Execution | Real, live government data since 18 Dec, unit-tested estimate engine, a public link |
+| Demo video | Morning-walk story, the "nearest station lies" moment, then a quick AWS console tour |
+
+## 14. Risks
+| Risk | Likelihood | Mitigation |
+|---|---|---|
+| data.gov.in down or rate-limited | Medium | Retries with backoff; partial data kept; the UI shows age; raw snapshots let us replay |
+| Too little history by Sunday for a daily pattern | High | Default winter pattern as a fallback; forecast labelled low or medium confidence; (S3) Open-Meteo |
+| `avg_value` turns out to be a 24 h average | Medium | Check on Fri night; label the number accordingly; use hour-to-hour differences if needed |
+| Free third-party services (OSM tiles, Open-Meteo) not approved | Low | A static station list without a map tile layer; pattern-only forecast |
+| Amplify build problems | Low | Already tested create/delete on the account; same setup as Nuskha |
+| The whole thing runs late | Medium | Cut scope in the order C → S; the video slot on Sunday afternoon is fixed |
+
+## 15. Timeline
+| When | Milestone |
+|---|---|
+| Fri 18 Dec, evening | ✅ Collector live. PRD and architecture done. `latest.json`, estimate engine and tests, `/estimate` and `/stations` API deployed |
+| Sat 19 Dec, by 14:00 | Web app: map, verdict, evidence, timeline. **Deployed on Amplify** |
+| Sat 19 Dec, by 22:00 | Best window and activities, demo places, compare (S1), polish. Full dry run of the video |
+| Sun 20 Dec, by 15:00 | Hindi (S2) if time allows, bug fixes, README and write-up, make the repo public |
+| Sun 20 Dec, by 19:00 | Video recorded and uploaded (unlisted) |
+| Sun 20 Dec, by 21:00 | **Submitted** (the form closes at midnight) |
+
+## 16. Open decisions
+1. Map tiles: **Leaflet + OpenStreetMap** (free, third-party) or **Amazon Location Service** (a new AWS service)?
+2. Forecast: approve **Open-Meteo** (free, no key) for S3?
+3. Who records the video and the voice-over, and in which language?
+4. When to make the repo public (it must be public at submission).

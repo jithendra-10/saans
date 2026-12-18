@@ -2,6 +2,8 @@
 
 Saans tells people in North India when the air is safe to go out at their exact spot, with a confidence level and the evidence (which stations, distance, freshness). Deadline: **Sun 20 Dec 2026, 21:00 IST**. Working, demo-able software beats extra features.
 
+Read `docs/PRD.md` first: it is the source of truth for scope, the data contract and the API. `docs/architecture.md` has the diagrams and workflows. Update `docs/PROGRESS.md` whenever something ships or a decision is made.
+
 ## Stack
 - **Backend:** Python 3.12 Lambda in `backend/src/`, deployed with AWS SAM (`backend/template.yaml`)
 - **AWS:** EventBridge Scheduler, Lambda, DynamoDB, S3; later API Gateway HTTP API + Amplify Hosting for the frontend
@@ -32,3 +34,4 @@ Always use the AWS profile `neurix`. In Git Bash, `--parameter-overrides` with s
 - Never commit API keys, account IDs or API URLs.
 - Small, frequent, descriptive commits. Don't rewrite history.
 - Keep the "Built with" section in the README.
+- Commits are authored by the team only: no Co-Authored-By trailer.

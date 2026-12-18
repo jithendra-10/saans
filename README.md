@@ -6,6 +6,8 @@ Every winter morning across North India people decide whether to go for the morn
 
 Built for AWS Winter Hacks 2026 (idea: *Clear Air Window*).
 
+**Docs:** [PRD](docs/PRD.md) · [Architecture and workflows](docs/architecture.md) · [Progress](docs/PROGRESS.md)
+
 ## Status
 
 - [x] Hourly collector: CPCB real-time readings → S3 (raw) + DynamoDB (one item per station-hour), so we build our own history (CPCB only publishes the current hour).
