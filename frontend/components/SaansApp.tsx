@@ -3,35 +3,50 @@
 import { useEffect, useState } from "react";
 import { ApiError, getEstimate, usingMock } from "@/lib/api";
 import type { Activity, EstimateResponse } from "@/lib/types";
+import { ActivityPicker } from "./ActivityPicker";
 import { VerdictCard } from "./VerdictCard";
 
 type Place = { name: string; lat: number; lon: number };
 
 const DEFAULT_PLACE: Place = { name: "Connaught Place, Delhi", lat: 28.6315, lon: 77.2167 };
 
-type State =
-  | { status: "loading" }
-  | { status: "ready"; data: EstimateResponse }
-  | { status: "error"; error: ApiError };
+/** The answer for one request, tagged with the request it belongs to. */
+type Result =
+  | { key: string; data: EstimateResponse; error?: undefined }
+  | { key: string; data?: undefined; error: ApiError };
+
+function requestKey(place: Place, activity: Activity): string {
+  return `${place.lat},${place.lon},${activity}`;
+}
 
 export function SaansApp() {
   const [place] = useState<Place>(DEFAULT_PLACE);
-  const [activity] = useState<Activity>("walk");
-  const [state, setState] = useState<State>({ status: "loading" });
+  const [activity, setActivity] = useState<Activity>("walk");
+  const [result, setResult] = useState<Result | null>(null);
+  const [lastGood, setLastGood] = useState<EstimateResponse | null>(null);
+
+  const key = requestKey(place, activity);
+  const loading = result?.key !== key;
 
   useEffect(() => {
     const ctrl = new AbortController();
     getEstimate(place.lat, place.lon, activity, ctrl.signal)
-      .then((data) => setState({ status: "ready", data }))
+      .then((data) => {
+        setResult({ key, data });
+        setLastGood(data);
+      })
       .catch((e: unknown) => {
         if (ctrl.signal.aborted) return;
-        setState({
-          status: "error",
+        setResult({
+          key,
           error: e instanceof ApiError ? e : new ApiError("server", "Something went wrong."),
         });
       });
     return () => ctrl.abort();
-  }, [place, activity]);
+  }, [place, activity, key]);
+
+  // While a new request is on its way, keep showing the last answer, dimmed.
+  const shown = loading ? lastGood : (result?.data ?? null);
 
   return (
     <main className="mx-auto w-full max-w-3xl flex-1 px-4 pb-10 pt-5">
@@ -47,13 +62,23 @@ export function SaansApp() {
         )}
       </header>
 
+      <div className="mb-4">
+        <ActivityPicker value={activity} onChange={setActivity} />
+      </div>
+
       <p className="mb-3 text-sm text-muted">
         For <span className="font-semibold text-ink">{place.name}</span>
       </p>
 
-      {state.status === "loading" && <p className="text-muted">Loading…</p>}
-      {state.status === "error" && <p role="alert">{state.error.message}</p>}
-      {state.status === "ready" && <VerdictCard data={state.data} />}
+      <div aria-live="polite" aria-busy={loading}>
+        {!loading && result?.error && <p role="alert">{result.error.message}</p>}
+        {loading && !shown && <p className="text-muted">Loading…</p>}
+        {shown && !(!loading && result?.error) && (
+          <div className={loading ? "opacity-60 transition-opacity" : "transition-opacity"}>
+            <VerdictCard data={shown} />
+          </div>
+        )}
+      </div>
     </main>
   );
 }
