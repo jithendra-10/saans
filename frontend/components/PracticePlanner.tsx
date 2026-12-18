@@ -180,7 +180,7 @@ export function PracticePlanner() {
               <h3 id="cards-heading" className="font-semibold">
                 {t.cardsTitle}
               </h3>
-              <div className="grid gap-3 sm:grid-cols-2">
+              <div className="grid items-start gap-3 sm:grid-cols-2">
                 {shown.grounds.map((g) => (
                   <GroundCard
                     key={g.name + g.lat}

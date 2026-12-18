@@ -49,10 +49,14 @@ function AppShell() {
       <main className="mx-auto w-full max-w-3xl flex-1 px-4 pb-10 pt-6">
         <header className="mb-6">
           <div className="flex items-start justify-between gap-3">
-            <h1 className="font-display text-5xl font-extrabold uppercase leading-none tracking-tight text-ink">
-              Saans{" "}
-              <span lang="hi" className="align-middle font-sans text-xl font-medium normal-case tracking-normal text-muted">
-                साँस
+            <h1 className="flex items-center gap-3 font-display text-5xl font-extrabold uppercase leading-none tracking-tight text-ink">
+              {/* eslint-disable-next-line @next/next/no-img-element -- a 1 KB SVG needs no image optimisation */}
+              <img src="/logo.svg" alt="" width={48} height={48} className="size-12 shrink-0" />
+              <span>
+                Saans{" "}
+                <span lang="hi" className="align-middle font-sans text-xl font-medium normal-case tracking-normal text-muted">
+                  साँस
+                </span>
               </span>
             </h1>
             <LangToggle />
@@ -185,8 +189,9 @@ function SpotScreen() {
                 lat: place.lat,
                 lon: place.lon,
                 highlight: true,
-                weak: shown?.now.confidence === "low",
-                stations: shown?.now.evidence ?? [],
+                // While a new place loads, `shown` is still the old place's answer: don't draw its stations here.
+                weak: !loading && shown?.now.confidence === "low",
+                stations: loading ? [] : (shown?.now.evidence ?? []),
               },
             ]}
             onPick={(lat, lon) => setPlace({ name: t.mapPicked, lat, lon })}

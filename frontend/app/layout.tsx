@@ -32,6 +32,9 @@ export const metadata: Metadata = {
   title: "Saans: which ground, and when, through the winter smog",
   description:
     "Pick a ground and a time for practice during winter smog. Saans compares nearby air-quality stations, shows when each last reported, and says how far to trust each answer.",
+  applicationName: "Saans",
+  // Home-screen app on iPhone (the manifest covers Android and desktop).
+  appleWebApp: { capable: true, title: "Saans", statusBarStyle: "default" },
 };
 
 export const viewport: Viewport = {
