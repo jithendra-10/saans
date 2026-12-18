@@ -27,6 +27,7 @@ Always use the AWS profile `neurix`. In Git Bash, `--parameter-overrides` with s
 - S3 `latest.json`: `{generated_at, stations: [...]}`, the newest reading per station; the API reads only this.
 - CPCB values are **AQI sub-indices** (0–500), 24 h rolling avg with 24 h min/max. Not µg/m³.
 - `cpcb.py` and `estimate.py` have no AWS imports and are unit-tested; keep logic there. `api.py` and `collector.py` are thin handlers.
+- `/estimate` calls Open-Meteo (free, approved) for the hourly shape, cached 30 min; falls back to a winter pattern. Shape from the forecast, level from the stations (PRD §8.5).
 - API: `GET /estimate`, `GET /stations` (PRD §9). Base URL = SAM output `ApiUrl`; never commit it.
 
 ## Known gotchas

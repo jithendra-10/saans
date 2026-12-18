@@ -14,6 +14,8 @@ flowchart LR
         CPCB["CPCB real-time AQI<br/>data.gov.in API<br/>(about 570 stations, hourly)"]
     end
 
+    OM["Open-Meteo air-quality forecast<br/>(CAMS, free, no key) ✅"]
+
     subgraph AWS["AWS · ap-southeast-2 (Sydney) · one SAM stack: saans"]
         SCHED["EventBridge Scheduler<br/>cron(15 * * * ? *) = :45 IST ✅"]
         COL["Lambda: collector<br/>Python 3.12, arm64 ✅"]
@@ -35,8 +37,8 @@ flowchart LR
     COL -.-> CW
     USER --> AMP
     AMP -- "fetch JSON" --> API --> EST
-    EST --> S3
-    EST --> DDB
+    EST -- "latest.json" --> S3
+    EST -- "hourly shape, cached 30 min" --> OM
     EST -.-> CW
     GH -- "push to main = auto build" --> AMP
 ```
@@ -110,7 +112,7 @@ sequenceDiagram
     A->>E: invoke
     E->>B: get latest.json (cached in the warm Lambda for 5 min)
     E->>E: stations within 25 km → weights (distance², freshness, stuck flag)
-    E->>E: each station's 24 h min/avg/max + winter daily pattern → hourly model
+    E->>E: Open-Meteo hourly forecast, mapped onto the stations' measured 24 h min..max (fallback: winter pattern)
     E->>E: blend per hour → timeline; cleanest daylight 2 h → best window
     E->>E: confidence + reason; verdict for the activity; nearest-station comparison
     E-->>W: JSON (PRD §9)

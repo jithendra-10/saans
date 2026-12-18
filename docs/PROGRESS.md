@@ -3,7 +3,7 @@
 The running log of what's done, what's next and what's blocking us. Update it whenever something ships or a decision is made. Newest entries go first in the log.
 
 **Deadline:** Sun 20 Dec 2026. Team target 21:00 IST; the form closes at midnight IST.
-**Last updated:** Fri 18 Dec 2026, 18:15 IST
+**Last updated:** Fri 18 Dec 2026, 18:30 IST
 
 ---
 
@@ -13,14 +13,15 @@ The running log of what's done, what's next and what's blocking us. Update it wh
 |---|---|---|---|
 | M1 | Hourly collector, all of India | ✅ Live | 4,011 records and 573 stations per run, every hour at :45 IST |
 | M2 | `latest.json` snapshot | ✅ Live | Written by the collector every hour (about 570 stations) |
-| M3 | Estimate engine (IDW, NAQI, confidence, evidence) | ✅ Live | `backend/src/estimate.py`, 13 unit tests (19 backend tests in all) |
+| M3 | Estimate engine (IDW, NAQI, confidence, evidence) | ✅ Live | `backend/src/estimate.py`, 16 unit tests (22 backend tests in all) |
 | M4 | 24 h timeline | ✅ Live | Modelled hourly from each station's 24 h min/avg/max + winter daily pattern (PRD §8.5) |
 | M5 | Best window and activity verdict | ✅ Live | Cleanest 2 h daylight block in the next 24 h; verdict per activity |
 | M6 | HTTP API `/estimate`, `/stations` | ✅ Live | API Gateway HTTP API → Lambda; URL is the SAM output `ApiUrl` (not in git) |
 | M7 | Web app (map, verdict, evidence, timeline) | 🚧 | Built on mock data (PR #1 merged); needs the live API URL, the map and Amplify |
 | M8 | "Nearest station" comparison | ✅ | API `nearest_station` + frontend card |
 | M9 | Demo places | ✅ | 6 places in the frontend, all return live answers |
-| S1–S5 | Compare, Hindi, Open-Meteo, share, search | ⏳ | After the Must haves |
+| S3 | Open-Meteo forecast for the hourly shape | ✅ Live | Calibrated to each spot's measured 24 h range; winter pattern as fallback |
+| S1, S2, S4, S5 | Compare, Hindi, share, search | 🚧 | Frontend built on mock data |
 | — | Docs: PRD, architecture, progress | ✅ | `docs/` |
 | — | Amplify app connected to GitHub | ⏳ | Needs the frontend first |
 | — | Demo video and write-up | ⏳ | Sunday |
@@ -60,13 +61,12 @@ The running log of what's done, what's next and what's blocking us. Update it wh
 1. **Dundi:** point the frontend at the live API (`NEXT_PUBLIC_API_URL` in `frontend/.env.local`, URL shared privately) and fix the units note: CPCB values are AQI sub-indices, not µg/m³ (PRD §7.1).
 2. **Team:** decide the map library, then Dundi builds Task 9.
 3. **Dundi + Jithendra:** connect Amplify to GitHub, set `NEXT_PUBLIC_API_URL` there (gate G3).
-4. **Jithendra:** decide on Open-Meteo (S3) to ground the hourly shape in a real forecast.
 
 ## Blockers and open decisions
 | Item | Owner | Status |
 |---|---|---|
 | Map tiles: Leaflet + OpenStreetMap (free third-party) or Amazon Location Service (new AWS service) | Team | ❓ Needs a decision before M7 |
-| Open-Meteo forecast for S3 (free, no key) | Team | ❓ Needs approval |
+| Open-Meteo forecast for S3 (free, no key) | Jithendra | ✅ Approved 18 Dec, live |
 | Who records the video and voice-over | Team | ❓ |
 | Make the repo public | Jithendra | Before submission |
 | Nuskha (parked): Bedrock still blocked; AWS Support case open | Jithendra | Not blocking Saans |
@@ -82,6 +82,7 @@ The running log of what's done, what's next and what's blocking us. Update it wh
 | Fri 18 Dec | Headline number = "estimated AQI (PM-based)" | The official AQI needs ≥ 3 pollutants; PM drives winter smog; honest label |
 | Fri 18 Dec | Commits are authored by the team only; AI tools are disclosed in the README | Team preference; the rules require AI disclosure in the write-up |
 | Fri 18 Dec | Treat CPCB values as 24 h rolling AQI sub-indices; model the hourly shape from each station's min/avg/max + a winter pattern | Stored hours show max fixed and min falling hour to hour, and all pollutants (CO too) sit on the 0–500 scale |
+| Fri 18 Dec | Open-Meteo gives the hourly shape; the stations' measured 24 h min..max give the level | Scaling only the average stretched Lucknow to 38–222 when the stations measured about 107–222; CAMS levels are off for India, its timing is useful |
 | Fri 18 Dec | API reads only `latest.json` (no DynamoDB on the request path) | Everything the estimate needs is in the latest snapshot; faster and cheaper |
 | Fri 18 Dec | Stuck sensors (24 h min = max) count ×0.1; each station speaks for ≥ 1 km | A stuck sensor next door otherwise dominates the blend |
 | Fri 18 Dec | High confidence when ≥ 75 % of nearby fresh stations are within one AQI band of the middle one | One outlier among 9 stations shouldn't make the answer "medium" |
@@ -89,6 +90,7 @@ The running log of what's done, what's next and what's blocking us. Update it wh
 ## Log
 
 ### Fri 18 Dec 2026 (backend API)
+- **18:27:** Open-Meteo forecast live in `/estimate` (`forecast_source` field added). The response is about 1.6–2.8 s on a cold cell, cached 30 min. 22 backend tests.
 - **18:12:** `/estimate` and `/stations` live on API Gateway (Sydney). Checked against live data for all 6 demo places: CP high confidence (9 stations agree), Gurugram/Lucknow medium, out-of-range points 404. `/stations` returns about 550 stations; CORS open; cold start about 1.2 s.
 - **18:10:** Estimate engine (`estimate.py`) with 13 tests (19 backend tests in all); collector writes `latest.json`.
 - **18:05:** Found that CPCB values are 24 h rolling AQI sub-indices (not µg/m³): updated the PRD and the model.

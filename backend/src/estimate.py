@@ -4,8 +4,9 @@ What CPCB gives us (checked against stored hours on 18 Dec 2026): for each stati
 AQI **sub-index** (0-500 scale, not µg/m³) as a 24-hour rolling average, plus the 24-hour min and max.
 So:
 - "AQI now" for a station is its PM2.5/PM10 sub-index (the higher one), which is how CPCB computes it.
-- The hour-by-hour shape is modelled: each station's own 24 h min..max spread, laid on a typical North
-  India winter daily pattern (cleanest mid-afternoon, worst late night). It is labelled as an estimate.
+- The hour-by-hour shape comes from the Open-Meteo air-quality forecast (CAMS) for the point, mapped so
+  its last 24 hours span the same min..max range the stations measured. If the forecast is unavailable, we fall back to each
+  station's own 24 h min..max spread laid on a typical North India winter daily pattern.
 
 No AWS imports here: everything is a pure function of (stations, place, time), unit-tested.
 """
@@ -28,6 +29,15 @@ CATEGORIES = [(50, "Good"), (100, "Satisfactory"), (200, "Moderate"), (300, "Poo
 WINTER_SHAPE = [0.95, 0.95, 0.92, 0.90, 0.88, 0.88, 0.90, 0.92, 0.90, 0.80, 0.65, 0.50,
                 0.38, 0.28, 0.20, 0.18, 0.25, 0.40, 0.60, 0.78, 0.90, 1.00, 1.00, 0.98]
 DAYLIGHT = (6, 21)  # a "go out" window must start at or after 6 am and end by 9 pm
+
+
+# NAQI breakpoints, concentration (µg/m³) -> sub-index, for the Open-Meteo forecast (CPCB already sends sub-indices).
+BREAKPOINTS = {
+    "pm25": [(0, 30, 0, 50), (30, 60, 50, 100), (60, 90, 100, 200), (90, 120, 200, 300), (120, 250, 300, 400),
+             (250, 380, 400, 500)],
+    "pm10": [(0, 50, 0, 50), (50, 100, 50, 100), (100, 250, 100, 200), (250, 350, 200, 300), (350, 430, 300, 400),
+             (430, 510, 400, 500)],
+}
 
 
 class NoStations(Exception):
@@ -77,7 +87,8 @@ def pm_values(station: Station) -> dict[str, dict[str, float]]:
         vals = station.get("pollutants", {}).get(pid)
         if vals and vals.get("avg") is not None:
             avg = float(vals["avg"])
-            out[pid] = {"avg": avg, "min": float(vals.get("min", avg)), "max": float(vals.get("max", avg))}
+            lo, hi = vals.get("min"), vals.get("max")
+            out[pid] = {"avg": avg, "min": float(avg if lo is None else lo), "max": float(avg if hi is None else hi)}
     return out
 
 
@@ -105,6 +116,34 @@ def station_profile(station: Station) -> list[float]:
     """Hourly PM-based AQI for the station: the higher of the PM2.5 and PM10 profiles."""
     profiles = [daily_profile(v) for v in pm_values(station).values()]
     return [max(p[h] for p in profiles) for h in range(24)]
+
+
+def sub_index(pollutant: str, conc: float) -> float:
+    """NAQI sub-index for a PM concentration in µg/m³ (linear within each band, capped at 500)."""
+    for c_lo, c_hi, i_lo, i_hi in BREAKPOINTS[pollutant]:
+        if conc <= c_hi:
+            return i_lo + (max(conc, c_lo) - c_lo) * (i_hi - i_lo) / (c_hi - c_lo)
+    return 500.0
+
+
+def forecast_aqi(forecast: dict[datetime, dict[str, float | None]]) -> dict[datetime, float]:
+    """Hourly PM-based AQI from a {hour: {"pm25": µg/m³, "pm10": µg/m³}} forecast."""
+    out = {}
+    for t, v in forecast.items():
+        subs = [sub_index(k, v[k]) for k in ("pm25", "pm10") if v.get(k) is not None]
+        if subs:
+            out[t] = max(subs)
+    return out
+
+
+def aqi_min(c: dict) -> float:
+    """The station's lowest hourly AQI in the last 24 h (PM-based)."""
+    return max(v["min"] for v in pm_values(c["station"]).values())
+
+
+def aqi_max(c: dict) -> float:
+    """The station's highest hourly AQI in the last 24 h (PM-based)."""
+    return max(v["max"] for v in pm_values(c["station"]).values())
 
 
 def hour_label(t: datetime) -> str:
@@ -195,8 +234,12 @@ def verdict(activity: str, now_aqi: float, window: tuple[datetime, datetime, flo
     return {"activity": activity, "level": "stay_in", "text": f"Stay in if you can. Right now it's {cat}.{tail}"}
 
 
-def estimate(stations: list[Station], lat: float, lon: float, now: datetime, activity: str = "walk") -> dict:
-    """The /estimate response (PRD §9) for a point and an activity."""
+def estimate(stations: list[Station], lat: float, lon: float, now: datetime, activity: str = "walk",
+             forecast: dict[datetime, dict[str, float | None]] | None = None) -> dict:
+    """The /estimate response (PRD §9) for a point and an activity.
+
+    `forecast` is the Open-Meteo hourly PM forecast for the point (µg/m³, IST hours), or None.
+    """
     if not (-90 <= lat <= 90 and -180 <= lon <= 180):
         raise ValueError("lat/lon out of range")
     if activity not in ACTIVITIES:
@@ -218,14 +261,30 @@ def estimate(stations: list[Station], lat: float, lon: float, now: datetime, act
         w = sum(share[id(c)] for c in has)
         return sum(share[id(c)] * pm_values(c["station"])[pid]["avg"] for c in has) / w if w else None
 
-    profiles = {id(c): station_profile(c["station"]) for c in used}
     now_hour = now.replace(minute=0, second=0, microsecond=0)
     first, last = now_hour - timedelta(hours=23), now_hour + timedelta(hours=26)
-    expected = {}
-    t = first
-    while t <= last:
-        expected[t] = blend(lambda c, h=t.hour: profiles[id(c)][h])
-        t += timedelta(hours=1)
+    hours = [first + timedelta(hours=i) for i in range(int((last - first).total_seconds() // 3600) + 1)]
+
+    expected, source = None, "winter-pattern"
+    om = forecast_aqi(forecast) if forecast else {}
+    if om and all(t in om for t in hours):
+        # The forecast gives the shape; the stations give the level. Map the forecast's last 24 h range
+        # onto the range the stations measured over the same 24 h (their hourly min..max), then carry the
+        # same mapping into the hours ahead.
+        lo_s, hi_s = blend(aqi_min), blend(aqi_max)
+        past = [om[t] for t in hours if t <= now_hour]
+        lo_f, hi_f = min(past), max(past)
+        if hi_f - lo_f >= 1 and hi_s - lo_s >= 1:
+            scale = (hi_s - lo_s) / (hi_f - lo_f)
+            expected = {t: min(500.0, max(0.0, lo_s + (om[t] - lo_f) * scale)) for t in hours}
+        else:  # a flat forecast or flat stations: keep the level, follow the forecast's ratio
+            mean_f = sum(past) / len(past)
+            expected = {t: min(500.0, om[t] * blend(lambda c: c["aqi"]) / mean_f) for t in hours} if mean_f else None
+        if expected is not None:
+            source = "open-meteo"
+    if expected is None:
+        profiles = {id(c): station_profile(c["station"]) for c in used}
+        expected = {t: blend(lambda c, h=t.hour: profiles[id(c)][h]) for t in hours}
 
     level, reason = confidence(used)
     now_aqi = expected[now_hour]
@@ -234,10 +293,12 @@ def estimate(stations: list[Station], lat: float, lon: float, now: datetime, act
     nearest = nearby[0]
     end_of_today = now_hour.replace(hour=23)
 
+    horizon = timedelta(hours=12 if source == "open-meteo" else 6)
+
     def hour_conf(t: datetime) -> str:
         if t <= now_hour:
             return level
-        return "low" if t > now_hour + timedelta(hours=6) or level == "low" else "medium"
+        return "low" if t > now_hour + horizon or level == "low" else "medium"
 
     def r1(x: float | None) -> float | None:
         return None if x is None else round(x, 1)
@@ -245,6 +306,7 @@ def estimate(stations: list[Station], lat: float, lon: float, now: datetime, act
     return {
         "location": {"lat": round(lat, 4), "lon": round(lon, 4)},
         "generated_at": now.isoformat(timespec="seconds"),
+        "forecast_source": source,
         "now": {
             "hour": now_hour.isoformat(),
             "pm25": r1(pm25), "pm10": r1(pm10),

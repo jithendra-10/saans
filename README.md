@@ -28,6 +28,7 @@ EventBridge Scheduler (hourly, :45 IST)
 Browser (Next.js web app)
   → API Gateway HTTP API  GET /estimate?lat&lon&activity · GET /stations
       → Lambda api (Python 3.12): reads latest.json, runs the estimate engine
+          → Open-Meteo air-quality forecast (hourly shape; cached 30 min)
 ```
 
 Full diagrams: [docs/architecture.md](docs/architecture.md).
@@ -51,6 +52,7 @@ sam deploy --parameter-overrides CpcbApiKey=<your key>   # collects all of India
 ## Data and credits
 
 - Air-quality readings: Central Pollution Control Board (CPCB), via [data.gov.in](https://data.gov.in), under the Government Open Data License – India.
+- Air-quality forecast: [Open-Meteo](https://open-meteo.com/) Air Quality API (CC BY 4.0), based on CAMS data from the Copernicus Atmosphere Monitoring Service (ECMWF).
 - Open-source libraries: [Next.js](https://nextjs.org) (MIT), [React](https://react.dev) (MIT), [Tailwind CSS](https://tailwindcss.com) (MIT), [TypeScript](https://www.typescriptlang.org) (Apache-2.0); fonts: [Noto Sans and Noto Sans Devanagari](https://fonts.google.com/noto) (SIL Open Font License).
 
 ## Built with

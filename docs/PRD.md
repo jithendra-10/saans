@@ -114,7 +114,7 @@ Air-quality apps exist, and an earlier tour winner (The Vayu Project) also worke
 |---|---|
 | S1 | Compare 2–3 places side by side (the cricket-captain story) |
 | S2 | Hindi UI toggle |
-| S3 | A better forecast for the rest of today using the Open-Meteo air-quality forecast (**free third-party API, needs team approval**) blended with our measured pattern |
+| S3 ✅ | A better forecast using the Open-Meteo air-quality forecast (free, no key; approved 18 Dec), calibrated to the stations (§8.5) |
 | S4 | Share card (image) |
 | S5 | Place search by name (needs a geocoder; **needs approval**) |
 
@@ -183,8 +183,10 @@ The UI always gives the reason in plain words ("2 stations within 4 km agree; th
 This is the single nearest station's latest 24 h average AQI, without weighting, freshness or stuck checks: what a typical app shows. It sits next to our estimate, and we highlight cases where the two differ by a category or more.
 
 ### 8.5 Best window today
-1. **Hourly model per station:** CPCB gives each station's 24 h average, min and max (§7.1), but not the hourly values. We lay that min-to-max spread on a typical **North India winter daily pattern** (cleanest around 14:00–16:00, worst around 21:00–23:00, as the mixing height rises and falls), centred on the station's own 24 h average and clamped to its min and max. With S3 approved, the Open-Meteo forecast would replace the fixed pattern.
-2. **Timeline** = the blended modelled value per hour for the last 24 h (`kind: observed`, since it's built from the measured 24 h range) and the hours ahead (`kind: forecast`: confidence at most *medium*, and *low* beyond 6 hours).
+1. **Hourly shape from a forecast (S3 ✅):** CPCB gives each station's 24 h average, min and max (§7.1), but not hourly values. The API asks **Open-Meteo**'s air-quality forecast (CAMS model, free, no key, CC BY 4.0) for hourly PM2.5/PM10 at the point, from yesterday to tomorrow, converts it to sub-indices with the NAQI breakpoints, and **maps the forecast's last 24 h range onto the range the stations measured** (their blended hourly min..max). The forecast gives the shape (when it gets cleaner or worse); the stations give the level. The same mapping carries into the hours ahead. Forecasts are cached for 30 minutes per ~10 km cell.
+   - **Fallback:** if Open-Meteo is unreachable or doesn't cover the hours, each station's min-to-max spread is laid on a typical **North India winter daily pattern** (cleanest around 14:00–16:00, worst around 21:00–23:00), centred on its 24 h average.
+   - `forecast_source` in the response says which was used: `open-meteo` or `winter-pattern`.
+2. **Timeline** = the blended modelled value per hour for the last 24 h (`kind: observed`, since it's built from the measured 24 h range) and the hours ahead (`kind: forecast`: confidence at most *medium*, and *low* beyond 12 hours with Open-Meteo or 6 hours with the fallback pattern).
 3. **Best window** = the cleanest 2-hour block in daylight (starting at 06:00 or later, ending by 21:00) within the next 24 hours, so in the evening it is tomorrow's window. `best_window` can be `null` if there is none.
 4. **Verdict per activity** (the AQI each activity can tolerate):
 
@@ -208,6 +210,7 @@ Base URL comes from the SAM output `ApiUrl`. It's set in the frontend as `NEXT_P
 {
   "location": {"lat": 28.61, "lon": 77.21},
   "generated_at": "2026-12-18T16:40:00+05:30",
+  "forecast_source": "open-meteo",
   "now": {
     "hour": "2026-12-18T16:00:00+05:30",
     "pm25": 212.4, "pm10": 301.0,
@@ -239,7 +242,7 @@ Base URL comes from the SAM output `ApiUrl`. It's set in the frontend as `NEXT_P
 - `wait`: now is above the "short or masked" limit, but the best window isn't.
 - `stay_in`: even the best window is above the "short or masked" limit.
 
-`pm25` / `pm10` (in `now` and in `evidence`) are AQI sub-indices, not µg/m³, and can be `null` if no nearby station reported that pollutant. `best_window` can be `null`.
+`pm25` / `pm10` (in `now` and in `evidence`) are AQI sub-indices, not µg/m³, and can be `null` if no nearby station reported that pollutant. `best_window` can be `null`. `forecast_source` is `open-meteo` or `winter-pattern` (§8.5).
 
 **Errors** always have the body `{"error": "<message>"}`:
 - `400`: lat or lon missing or not numbers, out of range, or an unknown activity.
@@ -314,6 +317,6 @@ Full diagrams and flows are in [architecture.md](architecture.md).
 
 ## 16. Open decisions
 1. Map tiles: **Leaflet + OpenStreetMap** (free, third-party) or **Amazon Location Service** (a new AWS service)?
-2. Forecast: approve **Open-Meteo** (free, no key) for S3?
+2. ~~Forecast: approve Open-Meteo for S3?~~ **Approved and live (18 Dec).**
 3. Who records the video and the voice-over, and in which language?
 4. When to make the repo public (it must be public at submission).

@@ -4,7 +4,7 @@ import pytest
 
 from cpcb import IST, latest_by_station
 from estimate import (NoStations, category, daily_profile, estimate, haversine_km, is_stuck,
-                      stations_list, verdict)
+                      stations_list, sub_index, verdict)
 
 NOW = datetime(2026, 12, 18, 9, 40, tzinfo=IST)
 CP = (28.6315, 77.2167)  # Connaught Place, Delhi
@@ -61,7 +61,9 @@ def test_estimate_central_delhi_is_high_confidence_with_evidence():
     assert abs(sum(e["weight"] for e in now["evidence"]) - 1) < 0.02
     assert out["nearest_station"]["station"] == "Mandir Marg"
     assert out["timeline"][0]["kind"] == "observed" and out["timeline"][-1]["kind"] == "forecast"
-    assert set(out) == {"location", "generated_at", "now", "nearest_station", "timeline", "best_window", "verdict"}
+    assert set(out) == {"location", "generated_at", "forecast_source", "now", "nearest_station", "timeline",
+                        "best_window", "verdict"}
+    assert out["forecast_source"] == "winter-pattern"  # no forecast passed
 
 
 def test_best_window_is_in_daylight_and_cleaner_than_now():
@@ -133,3 +135,35 @@ def test_stations_list_and_latest_by_station():
     rows = stations_list(latest, NOW)
     assert rows[0]["aqi"] == 210 and rows[0]["category"] == "Poor"
     assert rows[1]["pm25"] is None and rows[1]["category"] == "Satisfactory"
+
+
+def om_forecast(base: float, cleanest_hour: int) -> dict:
+    """A fake Open-Meteo forecast covering 2 days around NOW: PM2.5 dips at `cleanest_hour`."""
+    start = NOW.replace(hour=0, minute=0) - timedelta(days=1)
+    out = {}
+    for i in range(72):
+        t = start + timedelta(hours=i)
+        dip = 0.4 if t.hour in (cleanest_hour, cleanest_hour + 1) else 1.0
+        out[t] = {"pm25": base * dip, "pm10": base * dip}
+    return out
+
+
+def test_sub_index_matches_naqi_bands():
+    assert sub_index("pm25", 30) == 50 and sub_index("pm25", 60) == 100 and sub_index("pm25", 90) == 200
+    assert sub_index("pm25", 250) == 400 and sub_index("pm25", 1000) == 500
+    assert sub_index("pm10", 100) == 100 and sub_index("pm10", 350) == 300
+
+
+def test_open_meteo_shape_is_calibrated_to_station_level():
+    out = estimate(central_delhi(), *CP, NOW, "walk", forecast=om_forecast(70, cleanest_hour=11))
+    assert out["forecast_source"] == "open-meteo"
+    past = [t["aqi"] for t in out["timeline"] if t["kind"] == "observed"]
+    assert 170 <= min(past) <= 185 and 365 <= max(past) <= 380  # the stations' measured 24 h range, not raw CAMS
+    assert datetime.fromisoformat(out["best_window"]["start"]).hour == 11  # the forecast's dip, not 2 pm
+
+
+def test_falls_back_to_pattern_when_forecast_is_missing_or_implausible():
+    partial = dict(list(om_forecast(70, 11).items())[:30])  # doesn't cover the next hours
+    assert estimate(central_delhi(), *CP, NOW, forecast=partial)["forecast_source"] == "winter-pattern"
+    flat = {t: {"pm25": None, "pm10": None} for t in om_forecast(70, 11)}  # no values at all
+    assert estimate(central_delhi(), *CP, NOW, forecast=flat)["forecast_source"] == "winter-pattern"
