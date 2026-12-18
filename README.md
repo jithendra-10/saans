@@ -1,0 +1,53 @@
+# Saans
+
+**When is the air safe to go out, right where you are?**
+
+Every winter morning across North India people decide whether to go for the morning walk, send kids to outdoor PE or take an elderly parent with asthma outside. Air-quality apps show one number from "the nearest station", which may be kilometres away and hours old. Saans gives one honest answer for *your* spot: the best window today, how sure it is, and why (which stations, how far, how fresh).
+
+Built for AWS Winter Hacks 2026 (idea: *Clear Air Window*).
+
+## Status
+
+- [x] Hourly collector: CPCB real-time readings → S3 (raw) + DynamoDB (one item per station-hour), so we build our own history (CPCB only publishes the current hour).
+- [ ] Estimate for a location with confidence and evidence
+- [ ] Best-window recommendation
+- [ ] Web app on Amplify
+
+## Architecture (so far)
+
+```
+EventBridge Scheduler (hourly, :45 IST)
+  → Lambda collector (Python 3.12)
+      → data.gov.in CPCB "Real time Air Quality Index" API
+      → S3  raw/YYYY/MM/DD/HHMM.json.gz
+      → DynamoDB  pk = STATION#<name>, sk = <observed_at ISO, IST>
+```
+
+Region: `ap-southeast-2` (Sydney).
+
+## Setup
+
+Needs AWS CLI, SAM CLI, Python 3.12, and a free data.gov.in API key.
+
+```bash
+cd backend
+pip install -r requirements-dev.txt
+python -m pytest tests -q
+sam build
+sam deploy --parameter-overrides CpcbApiKey=<your key> CpcbStates=Delhi   # empty CpcbStates = all India
+```
+
+`samconfig.toml` is gitignored; it sets stack name `saans` and region `ap-southeast-2`. Never commit the API key.
+
+## Data and credits
+
+- Air-quality readings: Central Pollution Control Board (CPCB), via [data.gov.in](https://data.gov.in), under the Government Open Data License – India.
+
+## Built with
+
+- AWS Lambda, EventBridge Scheduler, DynamoDB, S3, AWS SAM
+- AI coding tools: Claude Code (Anthropic)
+
+## License
+
+MIT

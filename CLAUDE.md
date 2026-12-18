@@ -1,0 +1,34 @@
+# CLAUDE.md — Saans (AWS Winter Hacks 2026, idea "Clear Air Window")
+
+Saans tells people in North India when the air is safe to go out at their exact spot, with a confidence level and the evidence (which stations, distance, freshness). Deadline: **Sun 20 Dec 2026, 21:00 IST**. Working, demo-able software beats extra features.
+
+## Stack
+- **Backend:** Python 3.12 Lambda in `backend/src/`, deployed with AWS SAM (`backend/template.yaml`)
+- **AWS:** EventBridge Scheduler, Lambda, DynamoDB, S3; later API Gateway HTTP API + Amplify Hosting for the frontend
+- **Region:** `ap-southeast-2` (Sydney) only: the AWS project is region-locked there. Bedrock is not available on this account; don't use it.
+- **Data:** CPCB real-time AQI via data.gov.in (resource `3b01bcb8-0b14-4abf-b6f2-c1bfd384ba69`)
+
+## Commands
+```bash
+cd backend
+python -m pytest tests -q
+sam build
+sam deploy --parameter-overrides CpcbApiKey=<key> CpcbStates=Delhi
+```
+Always use the AWS profile `neurix`. In Git Bash, `--parameter-overrides` with spaces breaks `sam.cmd`; deploy from PowerShell.
+
+## Contracts
+- DynamoDB readings: `pk = STATION#<station name>`, `sk = observed_at` (ISO 8601, +05:30). Attributes: station, city, state, lat, lon, observed_at, pollutants `{id: {min, avg, max}}` (Decimal).
+- S3 raw snapshots: `raw/YYYY/MM/DD/HHMM.json.gz` (UTC run time), the unmodified CPCB records.
+- `cpcb.py` has no AWS imports and is unit-tested; keep parsing logic there.
+
+## Known gotchas
+- CPCB sends numbers as strings and `NA` for missing sensors; `last_update` is `dd-mm-yyyy HH:MM:SS` in IST.
+- The page size depends on the key (the public sample key gets 10 and is rate-limited with 429s). Follow `total`, back off on 429, keep partial data.
+- CPCB only publishes the current hour; history exists only because the collector stores it.
+
+## Rules
+- No new AWS services or paid third-party APIs without asking. Free APIs also need a yes first.
+- Never commit API keys, account IDs or API URLs.
+- Small, frequent, descriptive commits. Don't rewrite history.
+- Keep the "Built with" section in the README.

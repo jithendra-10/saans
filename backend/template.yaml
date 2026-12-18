@@ -1,0 +1,74 @@
+AWSTemplateFormatVersion: '2010-09-09'
+Transform: AWS::Serverless-2016-10-31
+Description: Saans - when is the air safe to go out (hourly CPCB collector)
+
+Parameters:
+  CpcbApiKey:
+    Type: String
+    NoEcho: true
+    Description: data.gov.in API key (pass with --parameter-overrides, never commit it)
+  CpcbStates:
+    Type: String
+    Default: Delhi
+    Description: Comma-separated CPCB state names to collect; empty means all of India
+
+Resources:
+  RawBucket:
+    Type: AWS::S3::Bucket
+    Properties:
+      BucketName: !Sub saans-raw-${AWS::AccountId}
+      PublicAccessBlockConfiguration:
+        BlockPublicAcls: true
+        BlockPublicPolicy: true
+        IgnorePublicAcls: true
+        RestrictPublicBuckets: true
+
+  ReadingsTable:
+    Type: AWS::DynamoDB::Table
+    Properties:
+      BillingMode: PAY_PER_REQUEST
+      AttributeDefinitions:
+        - AttributeName: pk
+          AttributeType: S
+        - AttributeName: sk
+          AttributeType: S
+      KeySchema:
+        - AttributeName: pk
+          KeyType: HASH
+        - AttributeName: sk
+          KeyType: RANGE
+
+  CollectorFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      Runtime: python3.12
+      CodeUri: src/
+      Handler: collector.handler
+      Timeout: 300
+      MemorySize: 256
+      Architectures: [arm64]
+      Environment:
+        Variables:
+          TABLE: !Ref ReadingsTable
+          BUCKET: !Sub saans-raw-${AWS::AccountId}
+          CPCB_API_KEY: !Ref CpcbApiKey
+          CPCB_STATES: !Ref CpcbStates
+      Policies:
+        - DynamoDBCrudPolicy:
+            TableName: !Ref ReadingsTable
+        - S3WritePolicy:
+            BucketName: !Sub saans-raw-${AWS::AccountId}
+      Events:
+        Hourly:
+          Type: ScheduleV2
+          Properties:
+            # CPCB publishes each hour's reading about 30 min later; :15 UTC is :45 IST.
+            ScheduleExpression: cron(15 * * * ? *)
+
+Outputs:
+  ReadingsTableName:
+    Value: !Ref ReadingsTable
+  RawBucketName:
+    Value: !Ref RawBucket
+  CollectorFunctionName:
+    Value: !Ref CollectorFunction
