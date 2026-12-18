@@ -33,7 +33,7 @@ The running log of what's done, what's next and what's blocking us. Update it wh
 - [x] 2. Types + mock data + API client
 - [x] 3. Verdict card
 - [x] 4. Activity picker
-- [ ] 5. Evidence panel
+- [x] 5. Evidence panel
 - [ ] 6. Timeline
 - [ ] 7. "Nearest station" comparison
 - [ ] 8. Location picking + demo places
