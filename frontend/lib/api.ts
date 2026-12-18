@@ -2,8 +2,10 @@
  * API client for the Saans backend (PRD §9).
  * When NEXT_PUBLIC_API_URL is empty, answers come from lib/mock.ts instead.
  */
-import { MOCK_STATIONS, mockEstimate } from "./mock";
-import type { Activity, EstimateResponse, StationsResponse } from "./types";
+import { groundsParam } from "./grounds";
+import { MOCK_STATIONS, mockCompare, mockEstimate } from "./mock";
+import type { Place } from "./places";
+import type { Activity, CompareResponse, EstimateResponse, StationsResponse } from "./types";
 
 const API_URL = (process.env.NEXT_PUBLIC_API_URL ?? "").replace(/\/+$/, "");
 
@@ -74,7 +76,7 @@ export async function getEstimate(
   if (usingMock) {
     await wait(450, signal);
     const res = mockEstimate(lat, lon, activity);
-    if (!res) throw new ApiError("out_of_coverage", "no stations within 25 km", 404);
+    if (!res) throw new ApiError("out_of_coverage", "no station has reported within 75 km in the last 24 hours", 404);
     return res;
   }
   const q = new URLSearchParams({
@@ -83,6 +85,20 @@ export async function getEstimate(
     activity,
   });
   return getJson<EstimateResponse>(`/estimate?${q.toString()}`, signal);
+}
+
+/** GET /compare?grounds=&activity=: the best ground and time (PRD §9). */
+export async function getCompare(
+  grounds: Place[],
+  activity: Activity,
+  signal?: AbortSignal,
+): Promise<CompareResponse> {
+  if (usingMock) {
+    await wait(600, signal);
+    return mockCompare(grounds, activity);
+  }
+  const q = new URLSearchParams({ grounds: groundsParam(grounds), activity });
+  return getJson<CompareResponse>(`/compare?${q.toString()}`, signal);
 }
 
 /** GET /stations */

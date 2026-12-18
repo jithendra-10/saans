@@ -1,0 +1,160 @@
+"use client";
+
+import { useEffect, useRef } from "react";
+import { aqiStyle } from "@/lib/aqi";
+import { aqiLabel, clockLabel, hourOf } from "@/lib/format";
+import type { BestWindow, GroundOk, HourAhead, IsoTime, Recommendation } from "@/lib/types";
+import { useLang } from "./LangProvider";
+
+/** Practice slots are daylight only (PRD §8.5): a slot starts at 6 am or later and ends by 9 pm. */
+const FIRST_HOUR = 6;
+const LAST_START_HOUR = 20;
+
+function inWindow(hour: IsoTime, win: Pick<BestWindow, "start" | "end"> | null): boolean {
+  return win !== null && hour >= win.start && hour < win.end;
+}
+
+/**
+ * The signature view: grounds × daylight hours. Each square is one hour, coloured by expected AQI.
+ * A ground whose data is weak (low confidence: its stations are far away or old) is hatched along its
+ * whole row; the recommended slot is outlined in clay.
+ * A real table, so screen readers can read it row by row.
+ */
+export function GroundStrip({
+  grounds,
+  recommendation,
+  generatedAt,
+  nameOf,
+}: {
+  grounds: GroundOk[];
+  recommendation: Recommendation | null;
+  generatedAt: IsoTime;
+  nameOf: (name: string) => string;
+}) {
+  const { t, lang } = useLang();
+  const scroller = useRef<HTMLDivElement>(null);
+  const recCell = useRef<HTMLTableCellElement>(null);
+
+  const hours: IsoTime[] = (grounds[0]?.hours ?? [])
+    .map((h) => h.hour)
+    .filter((h) => hourOf(h) >= FIRST_HOUR && hourOf(h) <= LAST_START_HOUR);
+  const days: { date: string; count: number }[] = [];
+  for (const h of hours) {
+    const date = h.slice(0, 10);
+    const last = days[days.length - 1];
+    if (last?.date === date) last.count += 1;
+    else days.push({ date, count: 1 });
+  }
+
+  // Bring the recommended slot into view on narrow screens, without moving the page.
+  useEffect(() => {
+    const box = scroller.current;
+    const cell = recCell.current;
+    if (box && cell) box.scrollLeft = Math.max(0, cell.offsetLeft - box.clientWidth / 2);
+  }, [recommendation, hours.length]);
+
+  if (hours.length === 0) return null;
+  const dayName = (date: string) => (date === generatedAt.slice(0, 10) ? t.today : t.tomorrow);
+
+  return (
+    <section aria-labelledby="strip-heading" className="rounded-2xl bg-surface p-4 shadow-sm ring-1 ring-line sm:p-5">
+      <h3 id="strip-heading" className="font-semibold">
+        {t.stripTitle}
+      </h3>
+      <p className="mt-1 text-sm leading-relaxed text-muted">{t.stripCaption}</p>
+
+      <div ref={scroller} className="-mx-1 mt-4 overflow-x-auto pb-2">
+        <table className="border-separate border-spacing-[3px] font-mono text-[11px]">
+          <caption className="sr-only">{t.stripTableLabel}</caption>
+          <thead>
+            <tr>
+              <td className="sticky left-0 z-10 bg-surface" />
+              {days.map((d) => (
+                <th
+                  key={d.date}
+                  scope="colgroup"
+                  colSpan={d.count}
+                  className="border-l-2 border-ink/15 pl-1.5 text-left font-sans text-xs font-semibold text-ink"
+                >
+                  {dayName(d.date)}
+                </th>
+              ))}
+            </tr>
+            <tr>
+              <td className="sticky left-0 z-10 bg-surface" />
+              {hours.map((h) => (
+                <th key={h} scope="col" className="h-5 w-7 text-center font-medium text-muted">
+                  <span aria-hidden={hourOf(h) % 2 !== 0}>
+                    {hourOf(h) % 2 === 0 ? clockLabel(h, "en").replace(" ", "") : ""}
+                  </span>
+                  <span className="sr-only">{hourOf(h) % 2 === 0 ? "" : clockLabel(h, lang)}</span>
+                </th>
+              ))}
+            </tr>
+          </thead>
+          <tbody>
+            {grounds.map((g) => {
+              const byHour = new Map<IsoTime, HourAhead>(g.hours.map((h) => [h.hour, h]));
+              const isRec = recommendation?.ground === g.name;
+              const guess = g.now.confidence === "low";
+              return (
+                <tr key={g.name}>
+                  <th
+                    scope="row"
+                    className="sticky left-0 z-10 max-w-28 bg-surface pr-2 text-left font-sans text-sm font-semibold leading-tight text-ink"
+                  >
+                    <span className="line-clamp-2">{nameOf(g.name)}</span>
+                  </th>
+                  {hours.map((hour, i) => {
+                    const h = byHour.get(hour);
+                    if (!h) return <td key={hour} className="h-10 w-7 rounded-[3px] bg-line" />;
+                    const s = aqiStyle(h.category);
+                    const rec = isRec && recommendation !== null && inWindow(hour, recommendation);
+                    const best = !rec && inWindow(hour, g.best_window);
+                    const firstRec = rec && (i === 0 || !inWindow(hours[i - 1], recommendation));
+                    const label = `${clockLabel(hour, lang)}: ${aqiLabel(h.aqi)} ${t.category[h.category] ?? h.category}${
+                      guess ? `, ${t.legendGuess}` : ""
+                    }${rec ? `, ${t.legendPlay}` : best ? `, ${t.legendBest}` : ""}`;
+                    return (
+                      <td
+                        key={hour}
+                        ref={firstRec ? recCell : undefined}
+                        title={label}
+                        className={`relative h-10 w-7 overflow-hidden rounded-[3px] p-0 ${s.bg} ${
+                          rec ? "outline-[3px] outline-offset-[1px] outline-clay outline" : ""
+                        }`}
+                      >
+                        {guess && <span aria-hidden className="guess-hatch absolute inset-0" />}
+                        {best && <span aria-hidden className="absolute inset-x-1 bottom-1 h-[3px] rounded-full bg-ink/70" />}
+                        <span className="sr-only">{label}</span>
+                      </td>
+                    );
+                  })}
+                </tr>
+              );
+            })}
+          </tbody>
+        </table>
+      </div>
+
+      <ul className="mt-3 flex flex-wrap gap-x-5 gap-y-2 text-xs text-muted">
+        <li className="flex items-center gap-2">
+          <span aria-hidden className="inline-block h-4 w-3 rounded-[2px] bg-aqi-moderate outline-2 outline-offset-1 outline-clay outline" />
+          {t.legendPlay}
+        </li>
+        <li className="flex items-center gap-2">
+          <span aria-hidden className="relative inline-block h-4 w-3 overflow-hidden rounded-[2px] bg-aqi-moderate">
+            <span className="guess-hatch absolute inset-0" />
+          </span>
+          {t.legendGuess}
+        </li>
+        <li className="flex items-center gap-2">
+          <span aria-hidden className="relative inline-block h-4 w-3 rounded-[2px] bg-aqi-moderate">
+            <span className="absolute inset-x-0.5 bottom-0.5 h-[2px] rounded-full bg-ink/70" />
+          </span>
+          {t.legendBest}
+        </li>
+      </ul>
+    </section>
+  );
+}

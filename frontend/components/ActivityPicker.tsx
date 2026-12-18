@@ -28,7 +28,7 @@ export function ActivityPicker({
             <label
               key={a.id}
               className={`flex min-h-14 cursor-pointer items-center gap-2 rounded-xl border-2 px-3 py-2 transition-colors has-[:focus-visible]:outline has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-brand ${
-                checked ? "border-brand bg-sky-50" : "border-line bg-surface hover:border-slate-400"
+                checked ? "border-brand bg-brand-soft" : "border-line bg-surface hover:border-slate-400"
               }`}
             >
               <input

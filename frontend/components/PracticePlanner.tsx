@@ -1,0 +1,239 @@
+"use client";
+
+import { useEffect, useState } from "react";
+import { ApiError, getCompare } from "@/lib/api";
+import { CAMPUS_GROUNDS, DEFAULT_GROUNDS, MAX_GROUNDS } from "@/lib/grounds";
+import { windowLabel } from "@/lib/format";
+import { MY_LOCATION, placeLabel, samePlace, type Place } from "@/lib/places";
+import type { Activity, CompareResponse, GroundOk, Recommendation } from "@/lib/types";
+import { ActivityPicker } from "./ActivityPicker";
+import { AqiBadge } from "./AqiBadge";
+import { ConfidenceBadge } from "./ConfidenceBadge";
+import { ErrorState } from "./ErrorState";
+import { GroundCard } from "./GroundCard";
+import { GroundStrip } from "./GroundStrip";
+import { useLang } from "./LangProvider";
+
+type Result =
+  | { key: string; data: CompareResponse; error?: undefined }
+  | { key: string; data?: undefined; error: ApiError };
+
+function placeKey(p: Place): string {
+  return `${p.lat.toFixed(4)},${p.lon.toFixed(4)}`;
+}
+
+/**
+ * The brief's question (PRD M10): which ground, and when? The captain picks grounds;
+ * /compare recommends one slot and shows how far to trust each ground.
+ */
+export function PracticePlanner() {
+  const { t } = useLang();
+  const [activity, setActivity] = useState<Activity>("sport");
+  const [selected, setSelected] = useState<Place[]>(DEFAULT_GROUNDS);
+  const [mine, setMine] = useState<Place | null>(null);
+  const [locating, setLocating] = useState(false);
+  const [geoError, setGeoError] = useState<string | null>(null);
+  const [attempt, setAttempt] = useState(0);
+  const [result, setResult] = useState<Result | null>(null);
+  const [lastGood, setLastGood] = useState<CompareResponse | null>(null);
+
+  const enough = selected.length >= 2;
+  const key = `${selected.map(placeKey).join("|")}#${activity}#${attempt}`;
+  const loading = enough && result?.key !== key;
+
+  useEffect(() => {
+    if (!enough) return;
+    const ctrl = new AbortController();
+    getCompare(selected, activity, ctrl.signal)
+      .then((data) => {
+        setResult({ key, data });
+        setLastGood(data);
+      })
+      .catch((e: unknown) => {
+        if (ctrl.signal.aborted) return;
+        setResult({ key, error: e instanceof ApiError ? e : new ApiError("server", "Something went wrong.") });
+      });
+    return () => ctrl.abort();
+  }, [selected, activity, key, enough]);
+
+  const nameOf = (name: string) => (name === MY_LOCATION ? t.whereIAm : name);
+  const options = mine ? [...CAMPUS_GROUNDS, mine] : CAMPUS_GROUNDS;
+
+  function toggle(p: Place) {
+    setSelected((cur) => {
+      if (cur.some((c) => samePlace(c, p))) return cur.filter((c) => !samePlace(c, p));
+      if (cur.length >= MAX_GROUNDS) return cur;
+      return [...cur, p];
+    });
+  }
+
+  function addWhereIAm() {
+    if (!("geolocation" in navigator)) {
+      setGeoError(t.geoUnsupported);
+      return;
+    }
+    setLocating(true);
+    setGeoError(null);
+    navigator.geolocation.getCurrentPosition(
+      (pos) => {
+        setLocating(false);
+        const p: Place = {
+          name: MY_LOCATION,
+          lat: Number(pos.coords.latitude.toFixed(4)),
+          lon: Number(pos.coords.longitude.toFixed(4)),
+        };
+        setMine(p);
+        setSelected((cur) => {
+          const rest = cur.filter((c) => c.name !== MY_LOCATION);
+          return rest.length >= MAX_GROUNDS ? rest : [...rest, p];
+        });
+      },
+      (err) => {
+        setLocating(false);
+        setGeoError(err.code === err.PERMISSION_DENIED ? t.geoDenied : t.geoFailed);
+      },
+      { enableHighAccuracy: false, timeout: 15000, maximumAge: 5 * 60 * 1000 },
+    );
+  }
+
+  const error = enough && !loading ? result?.error : undefined;
+  const shown = !enough || error ? null : loading ? lastGood : (result?.data ?? null);
+  const okGrounds = (shown?.grounds ?? []).filter((g): g is GroundOk => g.error === null);
+
+  return (
+    <div className="grid gap-5">
+      <div>
+        <h2 className="text-xl font-bold leading-tight">{t.planTitle}</h2>
+        <p className="mt-1 max-w-prose leading-relaxed text-muted">{t.planLead}</p>
+      </div>
+
+      <fieldset>
+        <legend className="mb-2 text-sm font-semibold">{t.groundsLegend(selected.length, MAX_GROUNDS)}</legend>
+        <div className="flex flex-wrap gap-2">
+          {options.map((p) => {
+            const on = selected.some((s) => samePlace(s, p));
+            const full = !on && selected.length >= MAX_GROUNDS;
+            return (
+              <label
+                key={placeKey(p)}
+                className={`flex min-h-11 cursor-pointer items-center gap-2 rounded-full border px-3.5 py-2 text-sm font-medium transition-colors has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-brand ${
+                  on ? "border-brand bg-brand-soft text-ink" : "border-line bg-surface hover:border-muted"
+                } ${full ? "cursor-not-allowed opacity-50" : ""}`}
+              >
+                <input
+                  type="checkbox"
+                  checked={on}
+                  disabled={full}
+                  onChange={() => toggle(p)}
+                  className="size-4 accent-brand"
+                />
+                {placeLabel(p, t.whereIAm)}
+              </label>
+            );
+          })}
+          <button
+            type="button"
+            onClick={addWhereIAm}
+            disabled={locating}
+            className="min-h-11 rounded-full border border-dashed border-brand px-3.5 py-2 text-sm font-semibold text-brand hover:bg-brand-soft focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand disabled:opacity-60"
+          >
+            {locating ? t.findingYou : `+ ${t.addWhereIAm}`}
+          </button>
+        </div>
+        {geoError && <p className="mt-2 text-sm text-muted">{geoError}</p>}
+      </fieldset>
+
+      <ActivityPicker value={activity} onChange={setActivity} />
+
+      <div aria-busy={loading} aria-live="polite" className="grid gap-4">
+        {!enough && <p className="rounded-xl bg-surface p-4 text-muted ring-1 ring-line">{t.pickTwoGrounds}</p>}
+        {error && <ErrorState error={error} onRetry={() => setAttempt((n) => n + 1)} />}
+        {enough && !error && !shown && (
+          <p className="rounded-2xl bg-surface p-5 text-muted ring-1 ring-line">{t.comparingGrounds}</p>
+        )}
+        {shown && (
+          <div className={`grid gap-4 transition-opacity ${loading ? "opacity-60" : ""}`}>
+            <RecommendationCard
+              rec={shown.recommendation}
+              generatedAt={shown.generated_at}
+              nameOf={nameOf}
+              key={shown.generated_at + (shown.recommendation?.ground ?? "")}
+            />
+            <GroundStrip
+              grounds={okGrounds}
+              recommendation={shown.recommendation}
+              generatedAt={shown.generated_at}
+              nameOf={nameOf}
+            />
+            <section aria-labelledby="cards-heading" className="grid gap-3">
+              <h3 id="cards-heading" className="font-semibold">
+                {t.cardsTitle}
+              </h3>
+              <div className="grid gap-3 sm:grid-cols-2">
+                {shown.grounds.map((g) => (
+                  <GroundCard
+                    key={g.name + g.lat}
+                    ground={g}
+                    recommended={shown.recommendation?.ground === g.name}
+                    generatedAt={shown.generated_at}
+                    nameOf={nameOf}
+                  />
+                ))}
+              </div>
+            </section>
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}
+
+/** The answer: one ground and one slot, in the display face, with the reasoning underneath. */
+function RecommendationCard({
+  rec,
+  generatedAt,
+  nameOf,
+}: {
+  rec: Recommendation | null;
+  generatedAt: string;
+  nameOf: (name: string) => string;
+}) {
+  const { t, lang } = useLang();
+  if (!rec) {
+    return (
+      <section className="rise-in rounded-2xl bg-surface p-5 shadow-sm ring-1 ring-line">
+        <p className="text-lg leading-snug">{t.noRecommendation}</p>
+      </section>
+    );
+  }
+  const when = windowLabel(rec.start, rec.end, lang, generatedAt);
+  const cat = t.category[rec.category] ?? rec.category;
+  return (
+    <section
+      aria-labelledby="rec-heading"
+      className="rise-in overflow-hidden rounded-2xl bg-surface shadow-sm ring-1 ring-line"
+    >
+      <div className="border-l-[6px] border-clay p-5">
+        {/* Letter-spacing breaks up Devanagari conjuncts, so the spaced small caps are English only. */}
+        <p className={`text-xs font-semibold text-clay-ink ${lang === "en" ? "uppercase tracking-[0.14em]" : ""}`}>
+          {t.practiseAt}
+        </p>
+        <h3
+          id="rec-heading"
+          className="mt-1 font-display text-5xl font-extrabold uppercase leading-[0.95] tracking-tight text-ink sm:text-6xl"
+        >
+          {nameOf(rec.ground)}
+        </h3>
+        <div className="mt-3 flex flex-wrap items-center gap-2">
+          <span className="text-xl font-semibold">{when}</span>
+          <AqiBadge aqi={rec.aqi} category={rec.category} />
+          <ConfidenceBadge level={rec.confidence} />
+        </div>
+        <p className="mt-3 max-w-prose leading-relaxed">
+          {lang === "hi" ? t.recHindi(nameOf(rec.ground), when, cat, rec.aqi) : rec.text}
+        </p>
+        {rec.confidence === "low" && lang === "hi" && <p className="mt-2 text-sm text-muted">{t.guessNote}</p>}
+      </div>
+    </section>
+  );
+}

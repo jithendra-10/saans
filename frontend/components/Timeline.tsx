@@ -1,13 +1,13 @@
-import type { BestWindow, IsoTime, TimelineHour } from "@/lib/types";
+import type { BestWindow, ForecastSource, IsoTime, TimelineHour } from "@/lib/types";
 import { aqiStyle } from "@/lib/aqi";
 import { aqiLabel, clockLabel, dayLabel, hourOf, windowLabel } from "@/lib/format";
 import { useLang } from "./LangProvider";
 
 const SCALE_MAX = 500;
 
-function inWindow(hour: IsoTime, win: BestWindow): boolean {
+function inWindow(hour: IsoTime, win: BestWindow | null): boolean {
   // All times share the +05:30 offset, so ISO strings compare correctly as text.
-  return hour >= win.start && hour < win.end;
+  return win !== null && hour >= win.start && hour < win.end;
 }
 
 /**
@@ -18,10 +18,12 @@ export function Timeline({
   timeline,
   bestWindow,
   nowHour,
+  forecastSource,
 }: {
   timeline: TimelineHour[];
-  bestWindow: BestWindow;
+  bestWindow: BestWindow | null;
   nowHour: IsoTime;
+  forecastSource: ForecastSource;
 }) {
   const { t, lang } = useLang();
   if (timeline.length === 0) {
@@ -37,7 +39,7 @@ export function Timeline({
   const last = timeline[timeline.length - 1].hour;
   const peak = timeline.reduce((m, x) => Math.max(m, x.aqi), 0);
   const low = timeline.reduce((m, x) => Math.min(m, x.aqi), Infinity);
-  const win = windowLabel(bestWindow.start, bestWindow.end, lang);
+  const win = bestWindow ? windowLabel(bestWindow.start, bestWindow.end, lang, nowHour) : t.noWindow;
   const summary = t.timelineSummary(
     `${clockLabel(first, lang)} ${dayLabel(first, lang)}`,
     `${clockLabel(last, lang)} ${dayLabel(last, lang)}`,
@@ -65,7 +67,7 @@ export function Timeline({
             return (
               <div
                 key={h.hour}
-                className={`relative flex h-full flex-1 items-end ${best ? "bg-sky-100 shadow-[inset_0_2px_0_0_var(--color-sky-600)]" : ""}`}
+                className={`relative flex h-full flex-1 items-end ${best ? "bg-clay-soft shadow-[inset_0_2px_0_0_var(--color-clay)]" : ""}`}
                 title={`${clockLabel(h.hour, lang)} ${dayLabel(h.hour, lang)}: ${aqiLabel(h.aqi)} ${
                   t.category[h.category] ?? h.category
                 } (${t.kind[h.kind]}, ${t.confidence[h.confidence]})`}
@@ -76,8 +78,8 @@ export function Timeline({
                   }`}
                   style={{ height: `${height}%` }}
                 />
-                {h.hour === bestWindow.start && (
-                  <span aria-hidden className="absolute -top-5 left-0 whitespace-nowrap text-xs font-semibold text-sky-800">
+                {h.hour === bestWindow?.start && (
+                  <span aria-hidden className="absolute -top-5 left-0 whitespace-nowrap text-xs font-semibold text-clay-ink">
                     {t.best}
                   </span>
                 )}
@@ -120,12 +122,12 @@ export function Timeline({
           {t.forecast}
         </li>
         <li className="flex items-center gap-1.5">
-          <span aria-hidden className="inline-block size-3 rounded-sm bg-sky-100 ring-1 ring-sky-300" />{" "}
+          <span aria-hidden className="inline-block size-3 rounded-sm bg-clay-soft ring-1 ring-clay" />{" "}
           {t.bestWindow(win)}
         </li>
       </ul>
       <p className="mt-2 text-xs text-muted">
-        {t.forecastNote}
+        {forecastSource === "open-meteo" ? t.forecastNoteOpenMeteo : t.forecastNote}
       </p>
     </section>
   );
