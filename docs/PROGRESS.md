@@ -29,7 +29,7 @@ The running log of what's done, what's next and what's blocking us. Update it wh
 
 ## Frontend tasks (Dundi, see `dundi.md` §3)
 
-- [ ] 1. Scaffold `frontend/` (Next.js, TS, Tailwind, fonts, AQI colour tokens)
+- [x] 1. Scaffold `frontend/` (Next.js, TS, Tailwind, fonts, AQI colour tokens)
 - [ ] 2. Types + mock data + API client
 - [ ] 3. Verdict card
 - [ ] 4. Activity picker
