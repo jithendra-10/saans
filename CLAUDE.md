@@ -13,7 +13,7 @@ Saans tells people in North India when the air is safe to go out at their exact 
 cd backend
 python -m pytest tests -q
 sam build
-sam deploy --parameter-overrides CpcbApiKey=<key> CpcbStates=Delhi
+sam deploy --parameter-overrides CpcbApiKey=<key>   # key is in .env (gitignored); default collects all of India
 ```
 Always use the AWS profile `neurix`. In Git Bash, `--parameter-overrides` with spaces breaks `sam.cmd`; deploy from PowerShell.
 

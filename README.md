@@ -34,7 +34,7 @@ cd backend
 pip install -r requirements-dev.txt
 python -m pytest tests -q
 sam build
-sam deploy --parameter-overrides CpcbApiKey=<your key> CpcbStates=Delhi   # empty CpcbStates = all India
+sam deploy --parameter-overrides CpcbApiKey=<your key>   # collects all of India; CpcbStates=ALL by default; pass e.g. CpcbStates=Delhi to narrow it
 ```
 
 `samconfig.toml` is gitignored; it sets stack name `saans` and region `ap-southeast-2`. Never commit the API key.

@@ -16,7 +16,7 @@ from cpcb import fetch_records, group_readings
 TABLE = os.environ["TABLE"]
 BUCKET = os.environ["BUCKET"]
 API_KEY = os.environ["CPCB_API_KEY"]
-STATES = [s.strip() for s in os.environ.get("CPCB_STATES", "").split(",") if s.strip()]
+STATES = [s.strip() for s in os.environ.get("CPCB_STATES", "ALL").split(",") if s.strip() and s.strip().upper() != "ALL"]  # [] = all India
 
 s3 = boto3.client("s3")
 table = boto3.resource("dynamodb").Table(TABLE)

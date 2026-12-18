@@ -9,8 +9,8 @@ Parameters:
     Description: data.gov.in API key (pass with --parameter-overrides, never commit it)
   CpcbStates:
     Type: String
-    Default: Delhi
-    Description: Comma-separated CPCB state names to collect; empty means all of India
+    Default: ALL
+    Description: Comma-separated CPCB state names to collect, or ALL for all of India
 
 Resources:
   RawBucket:
