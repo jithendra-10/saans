@@ -44,7 +44,9 @@ You pick a spot, or let the browser find you, and pick an activity. Saans answer
 
 **For the brief's cricket captain** (our lead demo story), Saans compares the grounds and picks one, with the time:
 
-> **Practise at IIT Delhi, 2 pm–4 pm tomorrow: expected Moderate (110).** IIT Roorkee may look cleaner (66), but we trust it less: the nearest up-to-date station is 44 km away.
+> **Practise at JNU, 2 pm–4 pm tomorrow: expected Satisfactory (82).** (JNU vs DU North Campus vs Ashoka Sonipat, live on 18 Dec.)
+>
+> And when the cleanest-looking ground is only a guess: **"Practise at IIT Roorkee, 11 am–1 pm tomorrow: expected Satisfactory (66). This is a guess: the nearest up-to-date station is 44 km away. For a sure answer, IIT Delhi (2 pm–4 pm tomorrow) is well measured and expected Moderate (110)."**
 > [Each ground: confidence, best window, and every station behind it, with when it last reported and how many of the last hours it reported]
 
 ### What makes it different (originality)
@@ -268,9 +270,9 @@ The response has `cache-control: public, max-age=60`.
   "activity": "sport",
   "generated_at": "2026-12-18T19:57:00+05:30",
   "recommendation": {
-    "ground": "IIT Delhi", "start": "2026-12-19T14:00:00+05:30", "end": "2026-12-19T16:00:00+05:30",
-    "aqi": 110, "category": "Moderate", "confidence": "medium",
-    "text": "Practise at IIT Delhi, 2 pm–4 pm tomorrow: expected Moderate (110). IIT Roorkee may look cleaner (66), but we trust it less: we're guessing: the nearest up-to-date station is 44 km away."
+    "ground": "IIT Roorkee", "start": "2026-12-19T11:00:00+05:30", "end": "2026-12-19T13:00:00+05:30",
+    "aqi": 66, "category": "Satisfactory", "confidence": "low",
+    "text": "Practise at IIT Roorkee, 11 am–1 pm tomorrow: expected Satisfactory (66). This is a guess: the nearest up-to-date station is 44 km away. For a sure answer, IIT Delhi (2 pm–4 pm tomorrow) is well measured and expected Moderate (110)."
   },
   "grounds": [
     {

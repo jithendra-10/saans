@@ -144,7 +144,7 @@ sequenceDiagram
     end
     E->>E: estimate per ground → best window × confidence penalty → one ground + time
     E-->>W: recommendation + per-ground evidence (last reported, reported x of y hours)
-    W-->>C: "Practise at IIT Delhi, 2–4 pm; IIT Roorkee looks cleaner but its only reading is 44 km away"
+    W-->>C: "Practise at JNU, 2–4 pm" · or "IIT Roorkee looks cleanest, but it's a guess (44 km); IIT Delhi is the sure answer"
 ```
 
 ## 5. The estimate engine
