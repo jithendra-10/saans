@@ -39,7 +39,7 @@ The running log of what's done, what's next and what's blocking us. Update it wh
 - [x] 8. Location picking + demo places
 - [ ] 9. Map (after the library is decided)
 - [ ] 10. Amplify deployment (gate G3)
-- [ ] 11. Polish: loading, errors, empty states, data credit, disclaimer
+- [x] 11. Polish: loading, errors, empty states, data credit, disclaimer
 - [ ] 12. Compare places (Should)
 - [ ] 13. Hindi toggle (Should)
 - [ ] 14. Share card (Should)

@@ -12,6 +12,14 @@ function isStale(s: EvidenceStation): boolean {
 
 /** The stations behind the estimate: distance, age, readings and how much each counted. */
 export function EvidencePanel({ evidence }: { evidence: EvidenceStation[] }) {
+  if (evidence.length === 0) {
+    return (
+      <section className="rounded-2xl bg-surface p-4 shadow-sm ring-1 ring-line">
+        <h2 className="font-semibold">Evidence</h2>
+        <p className="mt-1 text-sm text-muted">No station details came with this estimate.</p>
+      </section>
+    );
+  }
   const sorted = [...evidence].sort((a, b) => b.weight - a.weight);
   return (
     <details className="group rounded-2xl bg-surface shadow-sm ring-1 ring-line">
