@@ -3,15 +3,15 @@
 import { useEffect, useState } from "react";
 import { ApiError, getEstimate, usingMock } from "@/lib/api";
 import type { Activity, EstimateResponse } from "@/lib/types";
+import { DEMO_PLACES, type Place } from "@/lib/places";
 import { ActivityPicker } from "./ActivityPicker";
+import { LocationPicker } from "./LocationPicker";
 import { EvidencePanel } from "./EvidencePanel";
 import { NearestStationCard } from "./NearestStationCard";
 import { Timeline } from "./Timeline";
 import { VerdictCard } from "./VerdictCard";
 
-type Place = { name: string; lat: number; lon: number };
-
-const DEFAULT_PLACE: Place = { name: "Connaught Place, Delhi", lat: 28.6315, lon: 77.2167 };
+const DEFAULT_PLACE: Place = DEMO_PLACES[0];
 
 /** The answer for one request, tagged with the request it belongs to. */
 type Result =
@@ -23,7 +23,7 @@ function requestKey(place: Place, activity: Activity): string {
 }
 
 export function SaansApp() {
-  const [place] = useState<Place>(DEFAULT_PLACE);
+  const [place, setPlace] = useState<Place>(DEFAULT_PLACE);
   const [activity, setActivity] = useState<Activity>("walk");
   const [result, setResult] = useState<Result | null>(null);
   const [lastGood, setLastGood] = useState<EstimateResponse | null>(null);
@@ -65,12 +65,16 @@ export function SaansApp() {
         )}
       </header>
 
-      <div className="mb-4">
+      <div className="mb-5 grid gap-5">
+        <LocationPicker value={place} onChange={setPlace} />
         <ActivityPicker value={activity} onChange={setActivity} />
       </div>
 
       <p className="mb-3 text-sm text-muted">
-        For <span className="font-semibold text-ink">{place.name}</span>
+        For <span className="font-semibold text-ink">{place.name}</span>{" "}
+        <span className="tabular-nums">
+          ({place.lat.toFixed(3)}, {place.lon.toFixed(3)})
+        </span>
       </p>
 
       <div aria-live="polite" aria-busy={loading}>

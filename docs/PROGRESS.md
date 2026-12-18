@@ -36,7 +36,7 @@ The running log of what's done, what's next and what's blocking us. Update it wh
 - [x] 5. Evidence panel
 - [x] 6. Timeline
 - [x] 7. "Nearest station" comparison
-- [ ] 8. Location picking + demo places
+- [x] 8. Location picking + demo places
 - [ ] 9. Map (after the library is decided)
 - [ ] 10. Amplify deployment (gate G3)
 - [ ] 11. Polish: loading, errors, empty states, data credit, disclaimer
