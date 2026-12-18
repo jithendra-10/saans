@@ -1,13 +1,15 @@
 import type { Confidence } from "@/lib/types";
+import { useLang } from "./LangProvider";
 
-const STYLE: Record<Confidence, { label: string; cls: string; bars: number }> = {
-  high: { label: "High confidence", cls: "border-emerald-700 text-emerald-800 bg-emerald-50", bars: 3 },
-  medium: { label: "Medium confidence", cls: "border-amber-700 text-amber-900 bg-amber-50", bars: 2 },
-  low: { label: "Low confidence", cls: "border-slate-500 text-slate-700 bg-slate-100", bars: 1 },
+const STYLE: Record<Confidence, { cls: string; bars: number }> = {
+  high: { cls: "border-emerald-700 text-emerald-800 bg-emerald-50", bars: 3 },
+  medium: { cls: "border-amber-700 text-amber-900 bg-amber-50", bars: 2 },
+  low: { cls: "border-slate-500 text-slate-700 bg-slate-100", bars: 1 },
 };
 
 /** Confidence level as text plus a three-bar meter. */
 export function ConfidenceBadge({ level, compact = false }: { level: Confidence; compact?: boolean }) {
+  const { t } = useLang();
   const s = STYLE[level];
   return (
     <span
@@ -22,7 +24,7 @@ export function ConfidenceBadge({ level, compact = false }: { level: Confidence;
           />
         ))}
       </span>
-      {compact ? level[0].toUpperCase() + level.slice(1) : s.label}
+      {compact ? t.confidenceShort[level] : t.confidence[level]}
     </span>
   );
 }

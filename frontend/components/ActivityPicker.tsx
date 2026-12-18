@@ -1,10 +1,11 @@
 import type { Activity } from "@/lib/types";
+import { useLang } from "./LangProvider";
 
-export const ACTIVITIES: { id: Activity; label: string; hint: string; icon: string }[] = [
-  { id: "walk", label: "Walk", hint: "Healthy adult", icon: "🚶" },
-  { id: "sport", label: "Sport", hint: "Run, cricket, gym", icon: "🏏" },
-  { id: "children", label: "Children", hint: "Kids playing", icon: "🧒" },
-  { id: "sensitive", label: "Sensitive", hint: "Asthma, elderly, heart", icon: "🫁" },
+export const ACTIVITIES: { id: Activity; icon: string }[] = [
+  { id: "walk", icon: "🚶" },
+  { id: "sport", icon: "🏏" },
+  { id: "children", icon: "🧒" },
+  { id: "sensitive", icon: "🫁" },
 ];
 
 /** Who is going out. A radio group, so it works with the keyboard and screen readers. */
@@ -15,12 +16,14 @@ export function ActivityPicker({
   value: Activity;
   onChange: (a: Activity) => void;
 }) {
+  const { t } = useLang();
   return (
     <fieldset>
-      <legend className="mb-2 text-sm font-semibold text-ink">Who is going out?</legend>
+      <legend className="mb-2 text-sm font-semibold text-ink">{t.whoGoingOut}</legend>
       <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
         {ACTIVITIES.map((a) => {
           const checked = a.id === value;
+          const [label, hint] = t.activity[a.id];
           return (
             <label
               key={a.id}
@@ -40,8 +43,8 @@ export function ActivityPicker({
                 {a.icon}
               </span>
               <span className="min-w-0 leading-tight">
-                <span className="block font-semibold">{a.label}</span>
-                <span className="block text-xs text-muted">{a.hint}</span>
+                <span className="block font-semibold">{label}</span>
+                <span className="block text-xs text-muted">{hint}</span>
               </span>
             </label>
           );

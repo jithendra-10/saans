@@ -15,6 +15,14 @@ export const DEMO_PLACES: Place[] = [
   { name: "Lucknow Hazratganj", lat: 26.85, lon: 80.9462 },
 ];
 
+/** Name stored for a spot from browser geolocation; shown translated via placeLabel. */
+export const MY_LOCATION = "Your location";
+
+/** The name to show for a place in the current language. */
+export function placeLabel(p: Place, yourLocation: string): string {
+  return p.name === MY_LOCATION ? yourLocation : p.name;
+}
+
 export function samePlace(a: Place, b: Place): boolean {
   return Math.abs(a.lat - b.lat) < 1e-6 && Math.abs(a.lon - b.lon) < 1e-6;
 }

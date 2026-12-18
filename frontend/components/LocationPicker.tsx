@@ -1,30 +1,33 @@
 "use client";
 
 import { useState } from "react";
-import { DEMO_PLACES, samePlace, type Place } from "@/lib/places";
+import type { Dict } from "@/lib/i18n";
+import { DEMO_PLACES, MY_LOCATION, samePlace, type Place } from "@/lib/places";
+import { useLang } from "./LangProvider";
 
 type GeoState = { status: "idle" } | { status: "locating" } | { status: "error"; message: string };
 
-function geoErrorMessage(err: GeolocationPositionError): string {
+function geoErrorMessage(err: GeolocationPositionError, t: Dict): string {
   switch (err.code) {
     case err.PERMISSION_DENIED:
-      return "Location permission was denied. Pick a place below instead.";
+      return t.geoDenied;
     case err.POSITION_UNAVAILABLE:
-      return "Your location isn't available right now. Pick a place below instead.";
+      return t.geoUnavailable;
     case err.TIMEOUT:
-      return "Finding your location took too long. Try again, or pick a place below.";
+      return t.geoTimeout;
     default:
-      return "Couldn't get your location. Pick a place below instead.";
+      return t.geoFailed;
   }
 }
 
 /** "Use my location" plus demo-place chips. */
 export function LocationPicker({ value, onChange }: { value: Place; onChange: (p: Place) => void }) {
+  const { t } = useLang();
   const [geo, setGeo] = useState<GeoState>({ status: "idle" });
 
   function useMyLocation() {
     if (!("geolocation" in navigator)) {
-      setGeo({ status: "error", message: "This browser can't share your location. Pick a place below." });
+      setGeo({ status: "error", message: t.geoUnsupported });
       return;
     }
     setGeo({ status: "locating" });
@@ -32,12 +35,12 @@ export function LocationPicker({ value, onChange }: { value: Place; onChange: (p
       (pos) => {
         setGeo({ status: "idle" });
         onChange({
-          name: "Your location",
+          name: MY_LOCATION,
           lat: Number(pos.coords.latitude.toFixed(4)),
           lon: Number(pos.coords.longitude.toFixed(4)),
         });
       },
-      (err) => setGeo({ status: "error", message: geoErrorMessage(err) }),
+      (err) => setGeo({ status: "error", message: geoErrorMessage(err, t) }),
       { enableHighAccuracy: false, timeout: 15000, maximumAge: 5 * 60 * 1000 },
     );
   }
@@ -45,7 +48,7 @@ export function LocationPicker({ value, onChange }: { value: Place; onChange: (p
   return (
     <section aria-labelledby="where-heading" className="min-w-0">
       <h2 id="where-heading" className="mb-2 text-sm font-semibold">
-        Where?
+        {t.where}
       </h2>
       <button
         type="button"
@@ -54,7 +57,7 @@ export function LocationPicker({ value, onChange }: { value: Place; onChange: (p
         className="flex min-h-11 w-full items-center justify-center gap-2 rounded-xl bg-brand px-4 py-2 font-semibold text-white hover:bg-sky-900 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand disabled:opacity-70 sm:w-auto"
       >
         <span aria-hidden>◎</span>
-        {geo.status === "locating" ? "Finding you…" : "Use my location"}
+        {geo.status === "locating" ? t.findingYou : t.useMyLocation}
       </button>
       {geo.status === "error" && (
         <p role="alert" className="mt-2 text-sm text-red-800">
@@ -62,7 +65,7 @@ export function LocationPicker({ value, onChange }: { value: Place; onChange: (p
         </p>
       )}
 
-      <p className="mb-1.5 mt-3 text-xs text-muted">Or try a place:</p>
+      <p className="mb-1.5 mt-3 text-xs text-muted">{t.orTryPlace}</p>
       <ul className="-mx-4 flex gap-2 overflow-x-auto px-4 pb-1 sm:mx-0 sm:flex-wrap sm:overflow-visible sm:px-0">
         {DEMO_PLACES.map((p) => {
           const active = samePlace(p, value);

@@ -3,12 +3,13 @@
 import { useEffect, useState } from "react";
 import { ApiError, getEstimate, usingMock } from "@/lib/api";
 import { dayLabel, timeLabel } from "@/lib/format";
-import { DEMO_PLACES, type Place } from "@/lib/places";
+import { DEMO_PLACES, placeLabel, type Place } from "@/lib/places";
 import type { Activity, EstimateResponse } from "@/lib/types";
 import { ActivityPicker } from "./ActivityPicker";
 import { ComparePlaces } from "./ComparePlaces";
 import { ErrorState } from "./ErrorState";
 import { Footer } from "./Footer";
+import { LangProvider, useLang } from "./LangProvider";
 import { EvidencePanel } from "./EvidencePanel";
 import { LocationPicker } from "./LocationPicker";
 import { MapView } from "./Map";
@@ -25,6 +26,30 @@ type Result =
   | { key: string; data?: undefined; error: ApiError };
 
 export function SaansApp() {
+  return (
+    <LangProvider>
+      <SaansScreen />
+    </LangProvider>
+  );
+}
+
+function LangToggle() {
+  const { lang, t, setLang } = useLang();
+  return (
+    <button
+      type="button"
+      onClick={() => setLang(lang === "en" ? "hi" : "en")}
+      aria-label={t.switchToLabel}
+      lang={lang === "en" ? "hi" : "en"}
+      className="min-h-11 min-w-11 shrink-0 rounded-full border border-line bg-surface px-3.5 py-2 text-sm font-semibold text-brand hover:border-slate-400 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand"
+    >
+      {t.switchTo}
+    </button>
+  );
+}
+
+function SaansScreen() {
+  const { t, lang } = useLang();
   const [place, setPlace] = useState<Place>(DEFAULT_PLACE);
   const [activity, setActivity] = useState<Activity>("walk");
   const [attempt, setAttempt] = useState(0);
@@ -59,16 +84,19 @@ export function SaansApp() {
     <>
       <main className="mx-auto w-full max-w-3xl flex-1 px-4 pb-8 pt-5">
         <header className="mb-4">
-          <h1 className="text-2xl font-bold text-brand">
-            Saans{" "}
-            <span lang="hi" className="font-medium text-muted">
-              साँस
-            </span>
-          </h1>
-          <p className="text-muted">Is the air safe to go out, right where you are?</p>
+          <div className="flex items-start justify-between gap-3">
+            <h1 className="text-2xl font-bold text-brand">
+              Saans{" "}
+              <span lang="hi" className="font-medium text-muted">
+                साँस
+              </span>
+            </h1>
+            <LangToggle />
+          </div>
+          <p className="text-muted">{t.tagline}</p>
           {usingMock && (
             <p className="mt-2 inline-block rounded bg-amber-100 px-2 py-0.5 text-xs font-medium text-amber-900">
-              Demo data: not live readings
+              {t.demoData}
             </p>
           )}
         </header>
@@ -80,16 +108,16 @@ export function SaansApp() {
 
         <div className="mb-3 flex flex-wrap items-baseline justify-between gap-x-3 text-sm text-muted">
           <p>
-            For <span className="font-semibold text-ink">{place.name}</span>{" "}
+            {t.forPlace} <span className="font-semibold text-ink">{placeLabel(place, t.yourLocation)}</span>{" "}
             <span className="tabular-nums">
               ({place.lat.toFixed(3)}, {place.lon.toFixed(3)})
             </span>
           </p>
           <p aria-live="polite">
             {loading
-              ? "Updating…"
+              ? t.updating
               : shown
-                ? `Updated ${timeLabel(shown.generated_at)} IST, ${dayLabel(shown.generated_at)}`
+                ? t.updated(timeLabel(shown.generated_at), dayLabel(shown.generated_at, lang))
                 : ""}
           </p>
         </div>
