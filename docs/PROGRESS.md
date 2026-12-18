@@ -35,7 +35,7 @@ The running log of what's done, what's next and what's blocking us. Update it wh
 - [x] 4. Activity picker
 - [x] 5. Evidence panel
 - [x] 6. Timeline
-- [ ] 7. "Nearest station" comparison
+- [x] 7. "Nearest station" comparison
 - [ ] 8. Location picking + demo places
 - [ ] 9. Map (after the library is decided)
 - [ ] 10. Amplify deployment (gate G3)
