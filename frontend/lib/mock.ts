@@ -20,8 +20,8 @@ import type {
   VerdictLevel,
 } from "./types";
 
-const GENERATED_AT = "2026-12-18T16:40:00+05:30";
-const NOW_HOUR = 16; // 18 Dec, 16:00 IST
+const GENERATED_AT = "2026-12-18T09:40:00+05:30";
+const NOW_HOUR = 9; // 18 Dec, 09:00 IST (a morning check)
 
 /** NAQI category for an AQI value (PRD §8.1). */
 export function categoryFor(aqi: number): AqiCategory {
@@ -46,7 +46,7 @@ function hourIso(day: number, hour: number): string {
 function buildTimeline(nowAqi: number, past: Confidence, wobble: number): TimelineHour[] {
   const base = nowAqi / WINTER_PATTERN[NOW_HOUR];
   const out: TimelineHour[] = [];
-  // Last 24 hours: 17 Dec 17:00 … 18 Dec 16:00 (observed).
+  // Last 24 hours: 17 Dec 10:00 … 18 Dec 09:00 (observed).
   for (let i = 23; i >= 0; i--) {
     const h = (NOW_HOUR - i + 24) % 24;
     const day = NOW_HOUR - i < 0 ? 17 : 18;
@@ -54,7 +54,7 @@ function buildTimeline(nowAqi: number, past: Confidence, wobble: number): Timeli
     const aqi = i === 0 ? nowAqi : Math.max(20, Math.round(base * WINTER_PATTERN[h]) + noise);
     out.push({ hour: hourIso(day, h), aqi, category: categoryFor(aqi), kind: "observed", confidence: past });
   }
-  // Rest of today: 17:00 … 23:00 (forecast, never above medium confidence).
+  // Rest of today: 10:00 … 23:00 (forecast, never above medium confidence).
   for (let h = NOW_HOUR + 1; h <= 23; h++) {
     const aqi = Math.round(base * WINTER_PATTERN[h]);
     const confidence: Confidence = h - NOW_HOUR <= 2 && past !== "low" ? "medium" : "low";
@@ -238,16 +238,16 @@ export function mockEstimate(lat: number, lon: number, activity: Activity): Esti
 
 /** Mock of GET /stations. */
 export const MOCK_STATIONS: StationReading[] = [
-  { station: "Mandir Marg, New Delhi - DPCC", city: "Delhi", state: "Delhi", lat: 28.6364, lon: 77.2011, observed_at: "2026-12-18T16:00:00+05:30", age_hours: 0, aqi: 338, category: "Very Poor", pm25: 172.0, pm10: 268.0 },
-  { station: "Pusa, Delhi - DPCC", city: "Delhi", state: "Delhi", lat: 28.6396, lon: 77.1463, observed_at: "2026-12-18T16:00:00+05:30", age_hours: 0, aqi: 314, category: "Very Poor", pm25: 160.5, pm10: 251.0 },
-  { station: "ITO, Delhi - CPCB", city: "Delhi", state: "Delhi", lat: 28.6286, lon: 77.2411, observed_at: "2026-12-18T15:00:00+05:30", age_hours: 1, aqi: 346, category: "Very Poor", pm25: 176.0, pm10: 280.0 },
-  { station: "Lodhi Road, Delhi - IMD", city: "Delhi", state: "Delhi", lat: 28.5918, lon: 77.2273, observed_at: "2026-12-18T14:00:00+05:30", age_hours: 2, aqi: 284, category: "Poor", pm25: 151.0, pm10: 233.0 },
-  { station: "Anand Vihar, Delhi - DPCC", city: "Delhi", state: "Delhi", lat: 28.6508, lon: 77.3152, observed_at: "2026-12-18T13:00:00+05:30", age_hours: 3, aqi: 437, category: "Severe", pm25: 412.0, pm10: 610.0 },
-  { station: "Vivek Vihar, Delhi - DPCC", city: "Delhi", state: "Delhi", lat: 28.6723, lon: 77.3152, observed_at: "2026-12-18T16:00:00+05:30", age_hours: 0, aqi: 247, category: "Poor", pm25: 104.0, pm10: 228.0 },
-  { station: "Patparganj, Delhi - DPCC", city: "Delhi", state: "Delhi", lat: 28.6238, lon: 77.2872, observed_at: "2026-12-18T15:00:00+05:30", age_hours: 1, aqi: 229, category: "Poor", pm25: 98.5, pm10: 219.0 },
-  { station: "Dwarka-Sector 8, Delhi - DPCC", city: "Delhi", state: "Delhi", lat: 28.5710, lon: 77.0719, observed_at: "2026-12-18T16:00:00+05:30", age_hours: 0, aqi: 302, category: "Very Poor", pm25: 126.0, pm10: 240.0 },
-  { station: "Sector - 62, Noida - IMD", city: "Noida", state: "Uttar Pradesh", lat: 28.6245, lon: 77.3577, observed_at: "2026-12-18T14:00:00+05:30", age_hours: 2, aqi: 266, category: "Poor", pm25: 120.0, pm10: 255.0 },
-  { station: "Sector-51, Gurugram - HSPCB", city: "Gurugram", state: "Haryana", lat: 28.4229, lon: 77.0715, observed_at: "2026-12-18T16:00:00+05:30", age_hours: 0, aqi: 251, category: "Poor", pm25: 108.0, pm10: 210.0 },
-  { station: "Gomti Nagar, Lucknow - UPPCB", city: "Lucknow", state: "Uttar Pradesh", lat: 26.8606, lon: 81.0033, observed_at: "2026-12-18T15:00:00+05:30", age_hours: 1, aqi: 236, category: "Poor", pm25: 101.0, pm10: 190.0 },
-  { station: "Talkatora, Lucknow - UPPCB", city: "Lucknow", state: "Uttar Pradesh", lat: 26.8331, lon: 80.8919, observed_at: "2026-12-18T13:00:00+05:30", age_hours: 3, aqi: 194, category: "Moderate", pm25: 88.0, pm10: 172.0 },
+  { station: "Mandir Marg, New Delhi - DPCC", city: "Delhi", state: "Delhi", lat: 28.6364, lon: 77.2011, observed_at: "2026-12-18T09:00:00+05:30", age_hours: 0, aqi: 338, category: "Very Poor", pm25: 172.0, pm10: 268.0 },
+  { station: "Pusa, Delhi - DPCC", city: "Delhi", state: "Delhi", lat: 28.6396, lon: 77.1463, observed_at: "2026-12-18T09:00:00+05:30", age_hours: 0, aqi: 314, category: "Very Poor", pm25: 160.5, pm10: 251.0 },
+  { station: "ITO, Delhi - CPCB", city: "Delhi", state: "Delhi", lat: 28.6286, lon: 77.2411, observed_at: "2026-12-18T08:00:00+05:30", age_hours: 1, aqi: 346, category: "Very Poor", pm25: 176.0, pm10: 280.0 },
+  { station: "Lodhi Road, Delhi - IMD", city: "Delhi", state: "Delhi", lat: 28.5918, lon: 77.2273, observed_at: "2026-12-18T07:00:00+05:30", age_hours: 2, aqi: 284, category: "Poor", pm25: 151.0, pm10: 233.0 },
+  { station: "Anand Vihar, Delhi - DPCC", city: "Delhi", state: "Delhi", lat: 28.6508, lon: 77.3152, observed_at: "2026-12-18T06:00:00+05:30", age_hours: 3, aqi: 437, category: "Severe", pm25: 412.0, pm10: 610.0 },
+  { station: "Vivek Vihar, Delhi - DPCC", city: "Delhi", state: "Delhi", lat: 28.6723, lon: 77.3152, observed_at: "2026-12-18T09:00:00+05:30", age_hours: 0, aqi: 247, category: "Poor", pm25: 104.0, pm10: 228.0 },
+  { station: "Patparganj, Delhi - DPCC", city: "Delhi", state: "Delhi", lat: 28.6238, lon: 77.2872, observed_at: "2026-12-18T08:00:00+05:30", age_hours: 1, aqi: 229, category: "Poor", pm25: 98.5, pm10: 219.0 },
+  { station: "Dwarka-Sector 8, Delhi - DPCC", city: "Delhi", state: "Delhi", lat: 28.5710, lon: 77.0719, observed_at: "2026-12-18T09:00:00+05:30", age_hours: 0, aqi: 302, category: "Very Poor", pm25: 126.0, pm10: 240.0 },
+  { station: "Sector - 62, Noida - IMD", city: "Noida", state: "Uttar Pradesh", lat: 28.6245, lon: 77.3577, observed_at: "2026-12-18T07:00:00+05:30", age_hours: 2, aqi: 266, category: "Poor", pm25: 120.0, pm10: 255.0 },
+  { station: "Sector-51, Gurugram - HSPCB", city: "Gurugram", state: "Haryana", lat: 28.4229, lon: 77.0715, observed_at: "2026-12-18T09:00:00+05:30", age_hours: 0, aqi: 251, category: "Poor", pm25: 108.0, pm10: 210.0 },
+  { station: "Gomti Nagar, Lucknow - UPPCB", city: "Lucknow", state: "Uttar Pradesh", lat: 26.8606, lon: 81.0033, observed_at: "2026-12-18T08:00:00+05:30", age_hours: 1, aqi: 236, category: "Poor", pm25: 101.0, pm10: 190.0 },
+  { station: "Talkatora, Lucknow - UPPCB", city: "Lucknow", state: "Uttar Pradesh", lat: 26.8331, lon: 80.8919, observed_at: "2026-12-18T06:00:00+05:30", age_hours: 3, aqi: 194, category: "Moderate", pm25: 88.0, pm10: 172.0 },
 ];
