@@ -98,6 +98,9 @@ The running log of what's done, what's next and what's blocking us. Update it wh
 
 ## Log
 
+### Fri 18 Dec 2026 (fixes, logo, install)
+- **22:00:** Code review fixes: ground cards no longer stretch when a neighbour's station list opens; the spot map no longer draws the previous spot's stations while loading; the collector merges into the previous `latest.json`, so a partial CPCB fetch can't drop stations. Logo: a clay cricket ball rising above three bands of winter haze. Installable: web app manifest, icons (192, 512, maskable), iPhone home-screen icon. No service worker on purpose: offline air data would mislead.
+
 ### Fri 18 Dec 2026 (map)
 - **21:25:** Map decided: Amazon Location Service (one more AWS service in the demo) with MapLibre GL JS (BSD-3). SAM adds `MapKey`, a browser key limited to reading map tiles from `saans.amplify.app` and localhost (other sites get 403). The map shows each ground, the stations behind it coloured by AQI, and dashed lines plus "nearest station 44 km away" for weak-data grounds; on Check one spot, tapping the map picks a spot.
 
