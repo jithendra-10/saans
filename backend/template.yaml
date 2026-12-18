@@ -1,4 +1,4 @@
-AWSTemplateFormatVersion: '2010-09-09'
+﻿AWSTemplateFormatVersion: '2010-09-09'
 Transform: AWS::Serverless-2016-10-31
 Description: Saans - when is the air safe to go out (hourly CPCB collector + estimate API)
 
@@ -12,7 +12,27 @@ Parameters:
     Default: ALL
     Description: Comma-separated CPCB state names to collect, or ALL for all of India
 
+  MapReferers:
+    Type: CommaDelimitedList
+    Default: "https://saans.amplify.app/*,http://localhost:*/*"
+    Description: Web pages allowed to use the map key (browser Referer patterns)
+
 Resources:
+  # Browser key for Amazon Location map tiles. It is public by design (it ships in the web page),
+  # so it can only read map tiles and only from the pages in MapReferers.
+  MapKey:
+    Type: AWS::Location::APIKey
+    Properties:
+      KeyName: saans-map
+      Description: Saans web app map tiles
+      NoExpiry: true
+      Restrictions:
+        AllowActions:
+          - geo-maps:GetTile
+          - geo-maps:GetStaticMap
+        AllowResources:
+          - !Sub arn:aws:geo-maps:${AWS::Region}::provider/default
+        AllowReferers: !Ref MapReferers
   RawBucket:
     Type: AWS::S3::Bucket
     Properties:
@@ -122,3 +142,6 @@ Outputs:
     Value: !Ref CollectorFunction
   ApiFunctionName:
     Value: !Ref ApiFunction
+  MapKeyName:
+    Description: Read the key value with `aws location describe-key --key-name saans-map`
+    Value: !Ref MapKey

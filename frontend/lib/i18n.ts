@@ -89,9 +89,12 @@ const en = {
   noEvidence: "No station details came with this estimate.",
 
 
-  mapSoon: "Map coming soon",
-  mapLooking: (name: string, coords: string) =>
-    `You're looking at ${name} (${coords}). Use your location or a place above for now.`,
+  mapLabel: "Map of the air-quality stations behind this answer",
+  mapLegendStation: "Station, coloured by its AQI",
+  mapLegendWeak: "Dashed: the nearest reading is far away or old",
+  mapFarTag: (km: number, hours: number) => (hours >= 2 ? `nearest station ${km} km · ${hours} h old` : `nearest station ${km} km away`),
+  mapTapHint: "Tap the map to check any spot.",
+  mapPicked: "Spot on the map",
 
   errCoverageTitle: "No air-quality stations near this spot",
   errCoverageBody:
@@ -245,8 +248,12 @@ const hi: Dict = {
   noEvidence: "इस अनुमान के साथ स्टेशनों की जानकारी नहीं आई।",
 
 
-  mapSoon: "नक्शा जल्द आएगा",
-  mapLooking: (name, coords) => `आप ${name} (${coords}) देख रहे हैं। अभी के लिए अपनी लोकेशन या ऊपर से कोई जगह चुनें।`,
+  mapLabel: "इस जवाब के पीछे के हवा-जाँच स्टेशनों का नक्शा",
+  mapLegendStation: "स्टेशन, अपने AQI के रंग में",
+  mapLegendWeak: "धारीदार: सबसे पास की रीडिंग दूर या पुरानी है",
+  mapFarTag: (km, hours) => (hours >= 2 ? `पास का स्टेशन ${km} किमी · ${hours} घंटे पुराना` : `पास का स्टेशन ${km} किमी दूर`),
+  mapTapHint: "किसी भी जगह को देखने के लिए नक्शे पर टैप करें।",
+  mapPicked: "नक्शे पर चुनी जगह",
 
   errCoverageTitle: "इस जगह के पास कोई एयर-क्वालिटी स्टेशन नहीं",
   errCoverageBody:

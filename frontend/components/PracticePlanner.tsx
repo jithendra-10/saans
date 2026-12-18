@@ -7,6 +7,7 @@ import { windowLabel } from "@/lib/format";
 import { MY_LOCATION, placeLabel, samePlace, type Place } from "@/lib/places";
 import type { Activity, CompareResponse, GroundOk, Recommendation } from "@/lib/types";
 import { ActivityPicker } from "./ActivityPicker";
+import { AirMap } from "./AirMap";
 import { AqiBadge } from "./AqiBadge";
 import { ConfidenceBadge } from "./ConfidenceBadge";
 import { ErrorState } from "./ErrorState";
@@ -158,6 +159,16 @@ export function PracticePlanner() {
               generatedAt={shown.generated_at}
               nameOf={nameOf}
               key={shown.generated_at + (shown.recommendation?.ground ?? "")}
+            />
+            <AirMap
+              spots={okGrounds.map((g) => ({
+                label: nameOf(g.name),
+                lat: g.lat,
+                lon: g.lon,
+                highlight: shown.recommendation?.ground === g.name,
+                weak: g.now.confidence === "low",
+                stations: g.stations,
+              }))}
             />
             <GroundStrip
               grounds={okGrounds}

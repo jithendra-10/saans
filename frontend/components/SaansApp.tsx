@@ -11,7 +11,7 @@ import { Footer } from "./Footer";
 import { LangProvider, useLang } from "./LangProvider";
 import { EvidencePanel } from "./EvidencePanel";
 import { LocationPicker } from "./LocationPicker";
-import { MapView } from "./Map";
+import { AirMap } from "./AirMap";
 import { NearestStationCard } from "./NearestStationCard";
 import { PracticePlanner } from "./PracticePlanner";
 import { ShareButton } from "./ShareButton";
@@ -178,7 +178,20 @@ function SpotScreen() {
               <EvidencePanel evidence={shown.now.evidence} />
             </div>
           )}
-          <MapView value={place} onPick={setPlace} />
+          <AirMap
+            spots={[
+              {
+                label: placeLabel(place, t.yourLocation),
+                lat: place.lat,
+                lon: place.lon,
+                highlight: true,
+                weak: shown?.now.confidence === "low",
+                stations: shown?.now.evidence ?? [],
+              },
+            ]}
+            onPick={(lat, lon) => setPlace({ name: t.mapPicked, lat, lon })}
+            caption={t.mapTapHint}
+          />
         </div>
     </>
   );

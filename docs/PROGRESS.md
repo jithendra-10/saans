@@ -39,7 +39,7 @@ The running log of what's done, what's next and what's blocking us. Update it wh
 - [x] 6. Timeline
 - [x] 7. "Nearest station" comparison
 - [x] 8. Location picking + demo places
-- [ ] 9. Map (after the library is decided)
+- [x] 9. Map: Amazon Location Service tiles with MapLibre; grounds, their stations, dashed lines for far or old readings; tap to pick a spot (Jithendra)
 - [x] 10. Amplify deployment (gate G3) (Jithendra, Fri 18 Dec 21:05)
 - [x] 11. Polish: loading, errors, empty states, data credit, disclaimer
 - [x] 12. Compare places (Should) → superseded by 16
@@ -63,7 +63,7 @@ The running log of what's done, what's next and what's blocking us. Update it wh
 
 ## Next steps (in order)
 1. **Jithendra:** merge the `frontend/16-18-compare-grounds` PR (Tasks 16–18 and a visual refresh). **Dundi:** pull main before starting anything new; set `NEXT_PUBLIC_API_URL` in `frontend/.env.local` (URL shared privately).
-2. **Team:** decide the map library, then Dundi builds Task 9.
+2. **Jithendra:** add `NEXT_PUBLIC_MAP_KEY` in the Amplify console (value from `aws location describe-key --key-name saans-map`), then redeploy.
 3. **Both:** record the demo video on https://saans.amplify.app (kept on purpose: the URL itself shows it runs on Amplify).
 
 ## Blockers and open decisions
@@ -97,6 +97,9 @@ The running log of what's done, what's next and what's blocking us. Update it wh
 | Fri 18 Dec | High confidence when ≥ 75 % of nearby fresh stations are within one AQI band of the middle one | One outlier among 9 stations shouldn't make the answer "medium" |
 
 ## Log
+
+### Fri 18 Dec 2026 (map)
+- **21:25:** Map decided: Amazon Location Service (one more AWS service in the demo) with MapLibre GL JS (BSD-3). SAM adds `MapKey`, a browser key limited to reading map tiles from `saans.amplify.app` and localhost (other sites get 403). The map shows each ground, the stations behind it coloured by AQI, and dashed lines plus "nearest station 44 km away" for weak-data grounds; on Check one spot, tapping the map picks a spot.
 
 ### Fri 18 Dec 2026 (deploy)
 - **21:05:** Amplify app `saans` connected to GitHub (`main`, app root `frontend`); live at https://saans.amplify.app on real CPCB data. Gate G3 met a day early. Browser location works.

@@ -54,12 +54,13 @@ sam deploy --parameter-overrides CpcbApiKey=<your key>   # collects all of India
 ## Data and credits
 
 - Air-quality readings: Central Pollution Control Board (CPCB), via [data.gov.in](https://data.gov.in), under the Government Open Data License – India.
+- Map tiles: [Amazon Location Service](https://aws.amazon.com/location/) (© AWS, HERE).
 - Air-quality forecast: [Open-Meteo](https://open-meteo.com/) Air Quality API (CC BY 4.0), based on CAMS data from the Copernicus Atmosphere Monitoring Service (ECMWF).
-- Open-source libraries: [Next.js](https://nextjs.org) (MIT), [React](https://react.dev) (MIT), [Tailwind CSS](https://tailwindcss.com) (MIT), [TypeScript](https://www.typescriptlang.org) (Apache-2.0); fonts: [Noto Sans and Noto Sans Devanagari](https://fonts.google.com/noto) (SIL Open Font License).
+- Open-source libraries: [Next.js](https://nextjs.org) (MIT), [React](https://react.dev) (MIT), [Tailwind CSS](https://tailwindcss.com) (MIT), [TypeScript](https://www.typescriptlang.org) (Apache-2.0), [MapLibre GL JS](https://maplibre.org) (BSD-3-Clause); fonts: [Noto Sans and Noto Sans Devanagari](https://fonts.google.com/noto) (SIL Open Font License).
 
 ## Built with
 
-- AWS Lambda, EventBridge Scheduler, DynamoDB, S3, AWS SAM; Amplify Hosting
+- AWS Lambda, EventBridge Scheduler, DynamoDB, S3, AWS SAM; Amplify Hosting; Amazon Location Service (map tiles, through a browser key that only reads tiles and only works from our pages)
 - Next.js, React, TypeScript, Tailwind CSS
 - AI coding tools: Claude Code (Anthropic)
 
