@@ -29,20 +29,20 @@ The running log of what's done, what's next and what's blocking us. Update it wh
 
 ## Frontend tasks (Dundi, see `dundi.md` §3)
 
-- [ ] 1. Scaffold `frontend/` (Next.js, TS, Tailwind, fonts, AQI colour tokens)
-- [ ] 2. Types + mock data + API client
-- [ ] 3. Verdict card
-- [ ] 4. Activity picker
-- [ ] 5. Evidence panel
-- [ ] 6. Timeline
-- [ ] 7. "Nearest station" comparison
-- [ ] 8. Location picking + demo places
+- [x] 1. Scaffold `frontend/` (Next.js, TS, Tailwind, fonts, AQI colour tokens)
+- [x] 2. Types + mock data + API client
+- [x] 3. Verdict card
+- [x] 4. Activity picker
+- [x] 5. Evidence panel
+- [x] 6. Timeline
+- [x] 7. "Nearest station" comparison
+- [x] 8. Location picking + demo places
 - [ ] 9. Map (after the library is decided)
 - [ ] 10. Amplify deployment (gate G3)
-- [ ] 11. Polish: loading, errors, empty states, data credit, disclaimer
-- [ ] 12. Compare places (Should)
-- [ ] 13. Hindi toggle (Should)
-- [ ] 14. Share card (Should)
+- [x] 11. Polish: loading, errors, empty states, data credit, disclaimer
+- [x] 12. Compare places (Should)
+- [x] 13. Hindi toggle (Should)
+- [x] 14. Share card (Should)
 - [ ] 15. Write-up + demo video (with Jithendra)
 
 ## Gates (cut scope rather than move these)
@@ -85,6 +85,9 @@ The running log of what's done, what's next and what's blocking us. Update it wh
 | Fri 18 Dec | Commits are authored by the team only; AI tools are disclosed in the README | Team preference; the rules require AI disclosure in the write-up |
 
 ## Log
+
+### Fri 18 Dec 2026 (frontend)
+- Frontend tasks 1–8 and 11–14 built against mock data on local branches `frontend/01-…` to `frontend/14-…` (stacked, one per task). Task 9 is a placeholder until the map library is chosen; Task 10 has `amplify.yml`, the Amplify console connection is still to do.
 
 ### Fri 18 Dec 2026
 - **16:45:** Wrote the PRD, architecture and workflows, and this progress log.

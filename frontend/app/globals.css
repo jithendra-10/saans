@@ -1,0 +1,48 @@
+@import "tailwindcss";
+
+/*
+ * Saans colour tokens.
+ * AQI colours follow India's NAQI scale (PRD §8.1), tuned so text on each
+ * colour stays readable (contrast >= 4.5:1 with the paired foreground).
+ */
+@theme {
+  --color-aqi-good: #1b7a3a;          /* dark green */
+  --color-aqi-good-fg: #ffffff;
+  --color-aqi-satisfactory: #8cc63f;  /* light green */
+  --color-aqi-satisfactory-fg: #14260a;
+  --color-aqi-moderate: #f7d21e;      /* yellow */
+  --color-aqi-moderate-fg: #2e2600;
+  --color-aqi-poor: #f28c28;          /* orange */
+  --color-aqi-poor-fg: #2b1600;
+  --color-aqi-very-poor: #d62828;     /* red */
+  --color-aqi-very-poor-fg: #ffffff;
+  --color-aqi-severe: #7a1a1a;        /* maroon */
+  --color-aqi-severe-fg: #ffffff;
+
+  --color-ink: #1c2430;
+  --color-muted: #5b6573;
+  --color-line: #e3e7ec;
+  --color-surface: #ffffff;
+  --color-canvas: #f4f6f8;
+  --color-brand: #1f5f8b;
+
+  --font-sans: var(--font-noto-sans), var(--font-noto-devanagari), system-ui, sans-serif;
+}
+
+html {
+  -webkit-text-size-adjust: 100%;
+}
+
+body {
+  background: var(--color-canvas);
+  color: var(--color-ink);
+}
+
+/* Forecast hours in the timeline are striped so they differ from observed hours without relying on colour. */
+.forecast-stripes {
+  background-image: repeating-linear-gradient(
+    135deg,
+    rgba(255, 255, 255, 0.55) 0 3px,
+    transparent 3px 7px
+  );
+}

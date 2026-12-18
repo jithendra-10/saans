@@ -1,0 +1,26 @@
+# Amplify Hosting build settings for the Saans web app (Next.js in frontend/).
+# In the Amplify console (ap-southeast-2), set these environment variables:
+#   AMPLIFY_MONOREPO_APP_ROOT = frontend
+#   NEXT_PUBLIC_API_URL       = <the API Gateway URL, never committed>
+version: 1
+applications:
+  - appRoot: frontend
+    frontend:
+      phases:
+        preBuild:
+          commands:
+            - nvm install 22
+            - nvm use 22
+            - node --version
+            - npm ci
+        build:
+          commands:
+            - npm run build
+      artifacts:
+        baseDirectory: .next
+        files:
+          - "**/*"
+      cache:
+        paths:
+          - .next/cache/**/*
+          - node_modules/**/*
