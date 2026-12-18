@@ -3,7 +3,7 @@
 The running log of what's done, what's next and what's blocking us. Update it whenever something ships or a decision is made. Newest entries go first in the log.
 
 **Deadline:** Sun 20 Dec 2026. Team target 21:00 IST; the form closes at midnight IST.
-**Last updated:** Fri 18 Dec 2026, 20:00 IST
+**Last updated:** Fri 18 Dec 2026, 20:25 IST
 
 ---
 
@@ -46,9 +46,9 @@ The running log of what's done, what's next and what's blocking us. Update it wh
 - [x] 13. Hindi toggle (Should)
 - [x] 14. Share card (Should)
 - [ ] 15. Write-up + demo video (with Jithendra), leading with the cricket captain
-- [ ] 16. Compare grounds as the main screen (`/compare`)
-- [ ] 17. Campus demo grounds
-- [ ] 18. Pick up API changes: units = sub-indices, `forecast_source`, `observed_at`/`far`, 404 text, Open-Meteo credit
+- [x] 16. Compare grounds as the main screen (`/compare`) (Jithendra, PR `frontend/16-18-compare-grounds`)
+- [x] 17. Campus demo grounds (Jithendra)
+- [x] 18. Pick up API changes: units = sub-indices, `forecast_source`, `observed_at`/`far`, 404 text, Open-Meteo credit (Jithendra)
 
 ## Gates (cut scope rather than move these)
 
@@ -62,7 +62,7 @@ The running log of what's done, what's next and what's blocking us. Update it wh
 | G6: Submitted | Sun 20 Dec, 21:00 | ⏳ |
 
 ## Next steps (in order)
-1. **Dundi:** point the frontend at the live API (`NEXT_PUBLIC_API_URL` in `frontend/.env.local`, URL shared privately), then Tasks 18, 16, 17: the compare-grounds screen is the brief's main question.
+1. **Jithendra:** merge the `frontend/16-18-compare-grounds` PR (Tasks 16–18 and a visual refresh). **Dundi:** pull main before starting anything new; set `NEXT_PUBLIC_API_URL` in `frontend/.env.local` (URL shared privately).
 2. **Team:** decide the map library, then Dundi builds Task 9.
 3. **Dundi + Jithendra:** connect Amplify to GitHub, set `NEXT_PUBLIC_API_URL` there (gate G3).
 
@@ -87,6 +87,7 @@ The running log of what's done, what's next and what's blocking us. Update it wh
 | Fri 18 Dec | Commits are authored by the team only; AI tools are disclosed in the README | Team preference; the rules require AI disclosure in the write-up |
 | Fri 18 Dec | Treat CPCB values as 24 h rolling AQI sub-indices; model the hourly shape from each station's min/avg/max + a winter pattern | Stored hours show max fixed and min falling hour to hour, and all pollutants (CO too) sit on the 0–500 scale |
 | Fri 18 Dec | Open-Meteo gives the hourly shape; the stations' measured 24 h min..max give the level | Scaling only the average stretched Lucknow to 38–222 when the stations measured about 107–222; CAMS levels are off for India, its timing is useful |
+| Fri 18 Dec | Checked the official site: the six ideas are suggestions ("try one of these or bring a winter idea of your own"), and each idea's stack is "an AWS stack to start with", not a limit. Public APIs are allowed with credit. Judged on idea and impact, built on AWS, design and usability, execution, and the demo video (AWS must be shown in the video) | Confirms S3, API Gateway and Open-Meteo are fine; keeps us on Clear Air Window because it scores on impact |
 | Fri 18 Dec | Re-centred on the official brief: the cricket captain picks a **ground and a time**; `/compare` is a Must (M10) | Checked our build against the brief: the hard part was covered, but "pick a ground" was only a Should and DynamoDB was write-only |
 | Fri 18 Dec | `/compare` reads each nearby station's last 24 h from DynamoDB | Shows how reliably a station reports ("4 of the last 5 hours"), and puts DynamoDB on the request path, as the brief lists it |
 | Fri 18 Dec | Distant or old readings get a low-confidence answer (75 km / 24 h), not a 404 | The brief's hard case is exactly "only a distant reading from hours ago" |
@@ -96,6 +97,9 @@ The running log of what's done, what's next and what's blocking us. Update it wh
 | Fri 18 Dec | High confidence when ≥ 75 % of nearby fresh stations are within one AQI band of the middle one | One outlier among 9 stations shouldn't make the answer "medium" |
 
 ## Log
+
+### Fri 18 Dec 2026 (frontend, Jithendra)
+- **20:20:** Tasks 16–18 on branch `frontend/16-18-compare-grounds`: "Plan practice" is now the main tab (recommendation, ground × hour grid with weak-data rows hatched, ground cards with each station's last report and reporting record); "Check one spot" is the second tab. New look: haze/pitch-green/clay palette, Big Shoulders display face. Checked live at 360 px and desktop, English and Hindi.
 
 ### Fri 18 Dec 2026 (backend API)
 - **19:55:** `GET /compare` live: picks the ground and time for the captain, with each station's last report and reporting history from DynamoDB. Distant/old readings now answer with low confidence instead of 404. Checked with real campuses: JNU, IIT Delhi, DU North Campus (stations next door, high), Ashoka Sonipat (10 km, medium), IIT Roorkee (44 km, low). 30 backend tests.

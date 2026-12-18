@@ -6,7 +6,6 @@ import { dayLabel, timeLabel } from "@/lib/format";
 import { DEMO_PLACES, placeLabel, type Place } from "@/lib/places";
 import type { Activity, EstimateResponse } from "@/lib/types";
 import { ActivityPicker } from "./ActivityPicker";
-import { ComparePlaces } from "./ComparePlaces";
 import { ErrorState } from "./ErrorState";
 import { Footer } from "./Footer";
 import { LangProvider, useLang } from "./LangProvider";
@@ -14,6 +13,7 @@ import { EvidencePanel } from "./EvidencePanel";
 import { LocationPicker } from "./LocationPicker";
 import { MapView } from "./Map";
 import { NearestStationCard } from "./NearestStationCard";
+import { PracticePlanner } from "./PracticePlanner";
 import { ShareButton } from "./ShareButton";
 import { ResultSkeleton } from "./Skeleton";
 import { Timeline } from "./Timeline";
@@ -26,11 +26,68 @@ type Result =
   | { key: string; data: EstimateResponse; error?: undefined }
   | { key: string; data?: undefined; error: ApiError };
 
+type Tab = "plan" | "spot";
+
 export function SaansApp() {
   return (
     <LangProvider>
-      <SaansScreen />
+      <AppShell />
     </LangProvider>
+  );
+}
+
+/** Header, the two tabs (plan practice / check one spot) and the footer. */
+function AppShell() {
+  const { t } = useLang();
+  const [tab, setTab] = useState<Tab>("plan");
+  const tabs: { id: Tab; label: string }[] = [
+    { id: "plan", label: t.planTab },
+    { id: "spot", label: t.spotTab },
+  ];
+  return (
+    <>
+      <main className="mx-auto w-full max-w-3xl flex-1 px-4 pb-10 pt-6">
+        <header className="mb-6">
+          <div className="flex items-start justify-between gap-3">
+            <h1 className="font-display text-5xl font-extrabold uppercase leading-none tracking-tight text-ink">
+              Saans{" "}
+              <span lang="hi" className="align-middle font-sans text-xl font-medium normal-case tracking-normal text-muted">
+                साँस
+              </span>
+            </h1>
+            <LangToggle />
+          </div>
+          <p className="mt-2 text-muted">{t.tagline}</p>
+          {usingMock && (
+            <p className="mt-2 inline-block rounded bg-amber-100 px-2 py-0.5 text-xs font-medium text-amber-900">
+              {t.demoData}
+            </p>
+          )}
+          <div role="tablist" aria-label="Saans" className="mt-5 grid grid-cols-2 rounded-xl bg-surface p-1 ring-1 ring-line">
+            {tabs.map((x) => (
+              <button
+                key={x.id}
+                id={`tab-${x.id}`}
+                type="button"
+                role="tab"
+                aria-selected={tab === x.id}
+                aria-controls={`panel-${x.id}`}
+                onClick={() => setTab(x.id)}
+                className={`min-h-11 rounded-lg px-3 text-sm font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand ${
+                  tab === x.id ? "bg-ink text-surface" : "text-muted hover:text-ink"
+                }`}
+              >
+                {x.label}
+              </button>
+            ))}
+          </div>
+        </header>
+        <div id={`panel-${tab}`} role="tabpanel" aria-labelledby={`tab-${tab}`}>
+          {tab === "plan" ? <PracticePlanner /> : <SpotScreen />}
+        </div>
+      </main>
+      <Footer />
+    </>
   );
 }
 
@@ -49,7 +106,7 @@ function LangToggle() {
   );
 }
 
-function SaansScreen() {
+function SpotScreen() {
   const { t, lang } = useLang();
   const [place, setPlace] = useState<Place>(DEFAULT_PLACE);
   const [activity, setActivity] = useState<Activity>("walk");
@@ -83,25 +140,6 @@ function SaansScreen() {
 
   return (
     <>
-      <main className="mx-auto w-full max-w-3xl flex-1 px-4 pb-8 pt-5">
-        <header className="mb-4">
-          <div className="flex items-start justify-between gap-3">
-            <h1 className="text-2xl font-bold text-brand">
-              Saans{" "}
-              <span lang="hi" className="font-medium text-muted">
-                साँस
-              </span>
-            </h1>
-            <LangToggle />
-          </div>
-          <p className="text-muted">{t.tagline}</p>
-          {usingMock && (
-            <p className="mt-2 inline-block rounded bg-amber-100 px-2 py-0.5 text-xs font-medium text-amber-900">
-              {t.demoData}
-            </p>
-          )}
-        </header>
-
         <div className="mb-5 grid gap-5">
           <LocationPicker value={place} onChange={setPlace} />
           <ActivityPicker value={activity} onChange={setActivity} />
@@ -131,15 +169,17 @@ function SaansScreen() {
               <VerdictCard data={shown} />
               <ShareButton data={shown} place={place} />
               <NearestStationCard nearest={shown.nearest_station} now={shown.now} />
-              <Timeline timeline={shown.timeline} bestWindow={shown.best_window} nowHour={shown.now.hour} />
+              <Timeline
+                timeline={shown.timeline}
+                bestWindow={shown.best_window}
+                nowHour={shown.now.hour}
+                forecastSource={shown.forecast_source}
+              />
               <EvidencePanel evidence={shown.now.evidence} />
             </div>
           )}
-          <ComparePlaces current={place} activity={activity} />
           <MapView value={place} onPick={setPlace} />
         </div>
-      </main>
-      <Footer />
     </>
   );
 }

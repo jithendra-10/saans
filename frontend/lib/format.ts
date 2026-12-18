@@ -21,9 +21,11 @@ export function clockLabel(iso: IsoTime, lang: Lang = "en"): string {
   return `${h12} ${h < 12 ? "am" : "pm"}`;
 }
 
-/** "2 pm – 4 pm". */
-export function windowLabel(start: IsoTime, end: IsoTime, lang: Lang = "en"): string {
-  return `${clockLabel(start, lang)} – ${clockLabel(end, lang)}`;
+/** "2 pm – 4 pm", plus "tomorrow" when the window starts on a later day than `ref` (the API's generated_at). */
+export function windowLabel(start: IsoTime, end: IsoTime, lang: Lang = "en", ref?: IsoTime): string {
+  const range = `${clockLabel(start, lang)} – ${clockLabel(end, lang)}`;
+  if (!ref || start.slice(0, 10) <= ref.slice(0, 10)) return range;
+  return lang === "hi" ? `कल ${range}` : `${range} tomorrow`;
 }
 
 /** "16:40" from an IST timestamp. */
@@ -52,7 +54,7 @@ export function aqiLabel(aqi: number): string {
   return String(Math.round(aqi));
 }
 
-/** Concentrations: whole µg/m³, or a dash when the sensor did not report. */
+/** PM sub-indices (CPCB's 24 h average, AQI scale): whole numbers, or a dash when the sensor did not report. */
 export function pmLabel(value: number | null): string {
   return value === null ? "–" : String(Math.round(value));
 }
@@ -68,11 +70,15 @@ export function kmLabel(km: number): string {
 export function hindiVerdictText(
   level: VerdictLevel,
   nowCategory: string,
-  win: { start: IsoTime; end: IsoTime; category: AqiCategory },
+  win: { start: IsoTime; end: IsoTime; category: AqiCategory } | null,
   categoryName: (c: string) => string,
+  ref?: IsoTime,
 ): string {
-  const w = windowLabel(win.start, win.end, "hi");
   const now = categoryName(nowCategory);
+  if (!win) {
+    return level === "go" ? `अभी जा सकते हैं। हवा अभी ${now} है।` : `हवा अभी ${now} है। आज दिन में कोई साफ़ समय नहीं दिख रहा।`;
+  }
+  const w = windowLabel(win.start, win.end, "hi", ref);
   switch (level) {
     case "go":
       return `अभी जा सकते हैं। हवा अभी ${now} है।`;

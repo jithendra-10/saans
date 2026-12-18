@@ -19,7 +19,7 @@ export function VerdictCard({ data }: { data: EstimateResponse }) {
   const lvl = LEVEL[verdict.level];
   const cat = (c: string) => t.category[c] ?? c;
   const text =
-    lang === "hi" ? hindiVerdictText(verdict.level, now.category, win, cat) : verdict.text;
+    lang === "hi" ? hindiVerdictText(verdict.level, now.category, win, cat, data.generated_at) : verdict.text;
   const nowStyle = aqiStyle(now.category);
 
   return (
@@ -59,12 +59,18 @@ export function VerdictCard({ data }: { data: EstimateResponse }) {
         </div>
         <div className="bg-surface p-4 sm:p-5">
           <p className="text-sm text-muted">{t.bestTimeToday}</p>
-          <p className="mt-1 text-2xl font-bold">{windowLabel(win.start, win.end, lang)}</p>
-          <div className="mt-1 flex flex-wrap items-center gap-2">
-            <span className="text-sm text-muted">{t.expectedAbout}</span>
-            <AqiBadge aqi={win.aqi} category={win.category} size="sm" />
-            <ConfidenceBadge level={win.confidence} compact />
-          </div>
+          {win ? (
+            <>
+              <p className="mt-1 text-2xl font-bold">{windowLabel(win.start, win.end, lang, data.generated_at)}</p>
+              <div className="mt-1 flex flex-wrap items-center gap-2">
+                <span className="text-sm text-muted">{t.expectedAbout}</span>
+                <AqiBadge aqi={win.aqi} category={win.category} size="sm" />
+                <ConfidenceBadge level={win.confidence} compact />
+              </div>
+            </>
+          ) : (
+            <p className="mt-1 text-base text-muted">{t.noWindow}</p>
+          )}
         </div>
       </div>
 

@@ -23,9 +23,10 @@ export function ShareButton({ data, place }: { data: EstimateResponse; place: Pl
     setStatus("making");
     const cat = (c: string) => t.category[c] ?? c;
     const name = placeLabel(place, t.yourLocation);
+    const win = data.best_window;
     const verdictText =
       lang === "hi"
-        ? hindiVerdictText(data.verdict.level, data.now.category, data.best_window, cat)
+        ? hindiVerdictText(data.verdict.level, data.now.category, data.best_window, cat, data.generated_at)
         : data.verdict.text;
     try {
       const blob = await drawShareCard({
@@ -38,10 +39,10 @@ export function ShareButton({ data, place }: { data: EstimateResponse; place: Pl
         category: cat(data.now.category),
         categoryToken: token(data.now.category),
         bestLabel: t.shareBest,
-        bestWindow: windowLabel(data.best_window.start, data.best_window.end, lang),
-        bestAqi: data.best_window.aqi,
-        bestCategory: cat(data.best_window.category),
-        bestToken: token(data.best_window.category),
+        bestWindow: win ? windowLabel(win.start, win.end, lang, data.generated_at) : t.noWindow,
+        bestAqi: win ? win.aqi : null,
+        bestCategory: win ? cat(win.category) : "",
+        bestToken: win ? token(win.category) : null,
         confidence: t.confidence[data.now.confidence],
         updated: t.updated(timeLabel(data.generated_at), dayLabel(data.generated_at, lang)),
         footer: usingMock ? `${t.demoData} · ${t.shareFooter}` : t.shareFooter,

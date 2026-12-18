@@ -6,8 +6,13 @@
  *  - rural Uttar Pradesh: low confidence, the nearest fresh station is far away
  * Values are made up but follow the NAQI scale and the rules in PRD §8.
  */
+import type { Place } from "./places";
 import type {
   Activity,
+  CompareResponse,
+  GroundResult,
+  HourAhead,
+  Recommendation,
   AqiCategory,
   BestWindow,
   Confidence,
@@ -108,15 +113,15 @@ function verdictFor(activity: Activity, nowAqi: number, nowCat: AqiCategory, win
   const end = clock(Number(win.end.slice(11, 13)));
   let level: VerdictLevel;
   let text: string;
+  // Same order as the backend (PRD §9): go, caution, wait, stay_in.
   if (nowAqi <= go) {
     level = "go";
-    text = `Go now. The air is ${nowCat} right now.`;
-  } else if (win.aqi <= go) {
-    level = "wait";
-    text = `Go out between ${start} and ${end}. Right now it's ${nowCat}.`;
+    text = `Good time to go out now. It's ${nowCat}.`;
   } else if (nowAqi <= caution) {
     level = "caution";
-    text = `Keep it short or wear a mask. Right now it's ${nowCat}.`;
+    text = `You can go now, but keep it short or wear a mask. It's ${nowCat}.${
+      win.aqi <= go ? ` Better between ${start}–${end}.` : ""
+    }`;
   } else if (win.aqi <= caution) {
     level = "wait";
     text = `Wait until ${start}–${end}, and keep it short. Right now it's ${nowCat}.`;
@@ -136,7 +141,7 @@ interface Scenario {
   dominant: string;
   confidence: Confidence;
   confidence_reason: string;
-  evidence: EvidenceStation[];
+  evidence: Omit<EvidenceStation, "observed_at">[];
   nearest: NearestStation;
   wobble: number;
 }
@@ -218,6 +223,7 @@ export function mockEstimate(lat: number, lon: number, activity: Activity): Esti
   return {
     location: { lat, lon },
     generated_at: GENERATED_AT,
+    forecast_source: "winter-pattern",
     now: {
       hour: hourIso(18, NOW_HOUR),
       pm25: s.pm25,
@@ -227,7 +233,7 @@ export function mockEstimate(lat: number, lon: number, activity: Activity): Esti
       dominant: s.dominant,
       confidence: s.confidence,
       confidence_reason: s.confidence_reason,
-      evidence: s.evidence,
+      evidence: s.evidence.map((e) => ({ ...e, observed_at: hourIso(18, NOW_HOUR - e.age_hours) })),
     },
     nearest_station: s.nearest,
     timeline,
@@ -251,3 +257,70 @@ export const MOCK_STATIONS: StationReading[] = [
   { station: "Gomti Nagar, Lucknow - UPPCB", city: "Lucknow", state: "Uttar Pradesh", lat: 26.8606, lon: 81.0033, observed_at: "2026-12-18T08:00:00+05:30", age_hours: 1, aqi: 236, category: "Poor", pm25: 101.0, pm10: 190.0 },
   { station: "Talkatora, Lucknow - UPPCB", city: "Lucknow", state: "Uttar Pradesh", lat: 26.8331, lon: 80.8919, observed_at: "2026-12-18T06:00:00+05:30", age_hours: 3, aqi: 194, category: "Moderate", pm25: 88.0, pm10: 172.0 },
 ];
+
+const PENALTY: Record<Confidence, number> = { high: 1, medium: 1.15, low: 1.35 };
+
+/** Mock of GET /compare: one mock estimate per ground, the next 24 hours from the winter pattern. */
+export function mockCompare(grounds: Place[], activity: Activity): CompareResponse {
+  const results: GroundResult[] = grounds.map((g) => {
+    const est = mockEstimate(g.lat, g.lon, activity);
+    if (!est) {
+      return { ...g, error: "no station has reported within 75 km in the last 24 hours" };
+    }
+    const base = est.now.aqi / WINTER_PATTERN[NOW_HOUR];
+    const hours: HourAhead[] = Array.from({ length: 24 }, (_, i) => {
+      const h = (NOW_HOUR + 1 + i) % 24;
+      const day = NOW_HOUR + 1 + i >= 24 ? 19 : 18;
+      const aqi = Math.round(base * WINTER_PATTERN[h]);
+      const confidence: Confidence = est.now.confidence === "low" || i >= 12 ? "low" : "medium";
+      return { hour: hourIso(day, h), aqi, category: categoryFor(aqi), confidence };
+    });
+    return {
+      ...g,
+      error: null,
+      now: {
+        aqi: est.now.aqi,
+        category: est.now.category,
+        confidence: est.now.confidence,
+        confidence_reason: est.now.confidence_reason,
+      },
+      best_window: est.best_window,
+      hours,
+      verdict: est.verdict,
+      forecast_source: est.forecast_source,
+      nearest_station: est.nearest_station,
+      stations: est.now.evidence.map((e) => ({
+        station: e.station,
+        distance_km: e.distance_km,
+        age_hours: e.age_hours,
+        last_reported: e.observed_at,
+        reported_hours: e.flags.includes("stale") ? 2 : 5,
+        checked_hours: 5,
+        weight: e.weight,
+        flags: e.flags,
+      })),
+    };
+  });
+  const options = results.filter(
+    (r): r is Extract<GroundResult, { error: null }> => r.error === null && r.best_window !== null,
+  );
+  let recommendation: Recommendation | null = null;
+  if (options.length > 0) {
+    const pick = options.reduce((a, b) =>
+      (b.best_window?.aqi ?? 999) * PENALTY[b.now.confidence] < (a.best_window?.aqi ?? 999) * PENALTY[a.now.confidence]
+        ? b
+        : a,
+    );
+    const w = pick.best_window as BestWindow;
+    recommendation = {
+      ground: pick.name,
+      start: w.start,
+      end: w.end,
+      aqi: w.aqi,
+      category: w.category,
+      confidence: w.confidence,
+      text: `Practise at ${pick.name}, ${clock(Number(w.start.slice(11, 13)))}–${clock(Number(w.end.slice(11, 13)))}: expected ${w.category} (${w.aqi}).`,
+    };
+  }
+  return { activity, generated_at: GENERATED_AT, recommendation, grounds: results };
+}

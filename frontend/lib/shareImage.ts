@@ -13,9 +13,9 @@ export interface ShareCardContent {
   categoryToken: string; // CSS colour variable name, e.g. "very-poor"
   bestLabel: string;
   bestWindow: string;
-  bestAqi: number;
+  bestAqi: number | null;
   bestCategory: string;
-  bestToken: string;
+  bestToken: string | null;
   confidence: string;
   updated: string;
   footer: string;
@@ -89,19 +89,19 @@ export async function drawShareCard(c: ShareCardContent): Promise<Blob> {
 
   y = Math.max(y + 30, 520);
   const boxW = (width - 40) / 2;
-  const boxes: [string, number, string, string, string][] = [
+  const boxes: [string, number | null, string, string | null, string][] = [
     [c.nowLabel, c.aqi, c.category, c.categoryToken, ""],
     [c.bestLabel, c.bestAqi, c.bestCategory, c.bestToken, c.bestWindow],
   ];
   boxes.forEach(([label, aqi, cat, token, sub], i) => {
     const x = left + i * (boxW + 40);
-    ctx.fillStyle = cssColor(`--color-aqi-${token}`, "#cbd5e1");
+    ctx.fillStyle = token ? cssColor(`--color-aqi-${token}`, "#cbd5e1") : "#e2e8f0";
     roundRect(ctx, x, y, boxW, 280, 28);
-    ctx.fillStyle = cssColor(`--color-aqi-${token}-fg`, ink);
+    ctx.fillStyle = token ? cssColor(`--color-aqi-${token}-fg`, ink) : ink;
     ctx.font = `600 32px ${font}`;
     ctx.fillText(label, x + 32, y + 28, boxW - 64);
     ctx.font = `700 100px ${font}`;
-    ctx.fillText(String(Math.round(aqi)), x + 32, y + 72);
+    ctx.fillText(aqi === null ? "–" : String(Math.round(aqi)), x + 32, y + 72);
     ctx.font = `600 38px ${font}`;
     ctx.fillText(cat, x + 32, y + 186, boxW - 64);
     if (sub) {

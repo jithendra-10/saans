@@ -36,7 +36,9 @@ export interface EvidenceStation {
   pm10: number | null;
   /** Share of the total weight, 0–1. */
   weight: number;
-  /** e.g. "stale", "stuck". */
+  /** When the station last reported (IST). */
+  observed_at: IsoTime;
+  /** "stale" (> 2 h old), "stuck", "far" (> 25 km). */
   flags: string[];
 }
 
@@ -83,14 +85,82 @@ export interface Verdict {
 }
 
 /** GET /estimate?lat=&lon=&activity= */
+export type ForecastSource = "open-meteo" | "winter-pattern";
+
 export interface EstimateResponse {
   location: Location;
   generated_at: IsoTime;
+  /** Where the hourly shape came from (PRD §8.5). */
+  forecast_source: ForecastSource;
   now: NowEstimate;
   nearest_station: NearestStation;
   timeline: TimelineHour[];
-  best_window: BestWindow;
+  /** null when no daylight window is left in the next 24 hours. */
+  best_window: BestWindow | null;
   verdict: Verdict;
+}
+
+/** One hour ahead for a ground in GET /compare. */
+export interface HourAhead {
+  hour: IsoTime;
+  aqi: number;
+  category: AqiCategory;
+  confidence: Confidence;
+}
+
+/** A station behind a ground's estimate, with its reporting record (GET /compare). */
+export interface GroundStation {
+  station: string;
+  distance_km: number;
+  age_hours: number;
+  last_reported: IsoTime;
+  /** Hours this station reported out of the hours we collected in the last 24 h; null if unknown. */
+  reported_hours: number | null;
+  checked_hours: number;
+  weight: number;
+  /** "stale", "stuck", "far", "patchy". */
+  flags: string[];
+}
+
+export interface GroundOk {
+  name: string;
+  lat: number;
+  lon: number;
+  error: null;
+  now: Pick<NowEstimate, "aqi" | "category" | "confidence" | "confidence_reason">;
+  best_window: BestWindow | null;
+  hours: HourAhead[];
+  verdict: Verdict;
+  forecast_source: ForecastSource;
+  nearest_station: NearestStation;
+  stations: GroundStation[];
+}
+
+export interface GroundError {
+  name: string;
+  lat: number;
+  lon: number;
+  error: string;
+}
+
+export type GroundResult = GroundOk | GroundError;
+
+export interface Recommendation {
+  ground: string;
+  start: IsoTime;
+  end: IsoTime;
+  aqi: number;
+  category: AqiCategory;
+  confidence: Confidence;
+  text: string;
+}
+
+/** GET /compare?grounds=lat,lon,Name|…&activity= */
+export interface CompareResponse {
+  activity: Activity;
+  generated_at: IsoTime;
+  recommendation: Recommendation | null;
+  grounds: GroundResult[];
 }
 
 /** One item of GET /stations. */

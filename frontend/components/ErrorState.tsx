@@ -35,7 +35,7 @@ export function ErrorState({ error, onRetry }: { error: ApiError; onRetry: () =>
         <button
           type="button"
           onClick={onRetry}
-          className="mt-4 min-h-11 rounded-xl border-2 border-brand px-4 py-2 font-semibold text-brand hover:bg-sky-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand"
+          className="mt-4 min-h-11 rounded-xl border-2 border-brand px-4 py-2 font-semibold text-brand hover:bg-brand-soft focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand"
         >
           {t.tryAgain}
         </button>

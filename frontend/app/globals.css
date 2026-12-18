@@ -19,14 +19,24 @@
   --color-aqi-severe: #7a1a1a;        /* maroon */
   --color-aqi-severe-fg: #ffffff;
 
-  --color-ink: #1c2430;
-  --color-muted: #5b6573;
-  --color-line: #e3e7ec;
-  --color-surface: #ffffff;
-  --color-canvas: #f4f6f8;
-  --color-brand: #1f5f8b;
+  /*
+   * The ground in winter smog: a hazy grey-green sky over the field, deep pitch-green ink,
+   * chalk-white cards (crease lines), and worn-pitch clay for the one recommended slot.
+   */
+  --color-ink: #17352b;      /* turf ink: text and headings */
+  --color-muted: #56645d;    /* 5.3:1 on haze */
+  --color-line: #d4dad2;
+  --color-surface: #fbfbf7;  /* chalk */
+  --color-canvas: #eceeea;   /* smog haze */
+  --color-brand: #1e5a45;    /* pitch green: links, focus, selected */
+  --color-brand-soft: #e1ece5;
+  --color-clay: #b98a45;     /* worn pitch: the recommended slot */
+  --color-clay-ink: #5e4319;
+  --color-clay-soft: #f3e8d6;
 
   --font-sans: var(--font-noto-sans), var(--font-noto-devanagari), system-ui, sans-serif;
+  --font-display: var(--font-big-shoulders), var(--font-noto-sans), var(--font-noto-devanagari), sans-serif;
+  --font-mono: var(--font-noto-mono), ui-monospace, monospace;
 }
 
 html {
@@ -45,4 +55,26 @@ body {
     rgba(255, 255, 255, 0.55) 0 3px,
     transparent 3px 7px
   );
+}
+
+/* Hours that rest on weak data (low confidence) are hatched in the ground strip: "a guess" without relying on colour. */
+.guess-hatch {
+  background-image: repeating-linear-gradient(
+    -45deg,
+    rgba(23, 53, 43, 0.38) 0 2px,
+    transparent 2px 6px
+  );
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .rise-in {
+    animation: rise-in 420ms cubic-bezier(0.2, 0.7, 0.2, 1) both;
+  }
+}
+
+@keyframes rise-in {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
 }

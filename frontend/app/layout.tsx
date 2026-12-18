@@ -1,5 +1,5 @@
 import type { Metadata, Viewport } from "next";
-import { Noto_Sans, Noto_Sans_Devanagari } from "next/font/google";
+import { Big_Shoulders, Noto_Sans, Noto_Sans_Devanagari, Noto_Sans_Mono } from "next/font/google";
 import "./globals.css";
 
 const notoSans = Noto_Sans({
@@ -12,23 +12,39 @@ const notoDevanagari = Noto_Sans_Devanagari({
   subsets: ["devanagari"],
 });
 
+/** Scoreboard-style display face, used sparingly: the app name and the recommended ground. */
+const bigShoulders = Big_Shoulders({
+  variable: "--font-big-shoulders",
+  subsets: ["latin"],
+  weight: ["700", "800"],
+  // next/font has no metric overrides for this family; the stack falls back to Noto Sans.
+  adjustFontFallback: false,
+});
+
+/** Hours and AQI numbers in the ground strip. */
+const notoMono = Noto_Sans_Mono({
+  variable: "--font-noto-mono",
+  subsets: ["latin"],
+  weight: ["500", "600"],
+});
+
 export const metadata: Metadata = {
-  title: "Saans: when is the air safe to go out?",
+  title: "Saans: which ground, and when, through the winter smog",
   description:
-    "An honest air-quality estimate for your exact spot in North India, with a confidence level and the evidence behind it.",
+    "Pick a ground and a time for practice during winter smog. Saans compares nearby air-quality stations, shows when each last reported, and says how far to trust each answer.",
 };
 
 export const viewport: Viewport = {
   width: "device-width",
   initialScale: 1,
-  themeColor: "#1f5f8b",
+  themeColor: "#17352b",
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html
       lang="en"
-      className={`${notoSans.variable} ${notoDevanagari.variable} h-full antialiased`}
+      className={`${notoSans.variable} ${notoDevanagari.variable} ${bigShoulders.variable} ${notoMono.variable} h-full antialiased`}
     >
       <body className="min-h-full flex flex-col font-sans">{children}</body>
     </html>
