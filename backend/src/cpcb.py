@@ -98,3 +98,15 @@ def group_readings(records: list[Record]) -> list[dict]:
         if r.get("pollutant_id") and values["avg"] is not None:
             reading["pollutants"][r["pollutant_id"]] = values
     return [r for r in readings.values() if r["pollutants"]]
+
+
+def latest_by_station(readings: list[dict]) -> list[dict]:
+    """The newest reading per station (a run can hold an older hour for a station that went quiet)."""
+    latest: dict[str, dict] = {}
+    for r in readings:
+        if r["lat"] is None or r["lon"] is None:
+            continue
+        current = latest.get(r["station"])
+        if current is None or r["observed_at"] > current["observed_at"]:
+            latest[r["station"]] = r
+    return sorted(latest.values(), key=lambda r: r["station"])

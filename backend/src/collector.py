@@ -1,4 +1,5 @@
-"""Hourly collector: save the raw CPCB snapshot to S3 and one item per station-hour to DynamoDB.
+"""Hourly collector: save the raw CPCB snapshot to S3, one item per station-hour to DynamoDB,
+and latest.json (newest reading per station) for the API.
 
 CPCB only publishes the current hour, so this is how Saans builds its own history.
 Writes are idempotent (same station + hour overwrites), so re-runs and retries are safe.
@@ -11,7 +12,7 @@ from decimal import Decimal
 
 import boto3
 
-from cpcb import fetch_records, group_readings
+from cpcb import fetch_records, group_readings, latest_by_station
 
 TABLE = os.environ["TABLE"]
 BUCKET = os.environ["BUCKET"]
@@ -56,7 +57,13 @@ def handler(event: dict, context: object) -> dict:
         for reading in readings:
             batch.put_item(Item=to_item(reading))
 
-    summary = {"records": len(records), "station_hours": len(readings),
+    # One small file with every station's newest reading: the API reads this instead of scanning DynamoDB.
+    latest = latest_by_station(readings)
+    if latest:
+        s3.put_object(Bucket=BUCKET, Key="latest.json", ContentType="application/json",
+                      Body=json.dumps({"generated_at": run_at.isoformat(), "stations": latest}).encode())
+
+    summary = {"records": len(records), "station_hours": len(readings), "latest_stations": len(latest),
                "hours": sorted({r["observed_at"] for r in readings}), "raw": key}
     print(json.dumps(summary))
     return summary

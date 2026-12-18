@@ -17,10 +17,10 @@ flowchart LR
     subgraph AWS["AWS · ap-southeast-2 (Sydney) · one SAM stack: saans"]
         SCHED["EventBridge Scheduler<br/>cron(15 * * * ? *) = :45 IST ✅"]
         COL["Lambda: collector<br/>Python 3.12, arm64 ✅"]
-        S3[("S3 saans-raw-&lt;acct&gt;<br/>raw/…/HHMM.json.gz ✅<br/>latest.json ⏳")]
+        S3[("S3 saans-raw-&lt;acct&gt;<br/>raw/…/HHMM.json.gz ✅<br/>latest.json ✅")]
         DDB[("DynamoDB ReadingsTable<br/>STATION#name / observed_at ✅")]
-        API["API Gateway HTTP API<br/>GET /estimate · GET /stations ⏳"]
-        EST["Lambda: api<br/>estimate · timeline · best window ⏳"]
+        API["API Gateway HTTP API<br/>GET /estimate · GET /stations ✅"]
+        EST["Lambda: api<br/>estimate · timeline · best window ✅"]
         CW["CloudWatch Logs ✅"]
         AMP["Amplify Hosting<br/>Next.js web app ⏳"]
     end
@@ -88,13 +88,13 @@ sequenceDiagram
     L->>B: put raw/YYYY/MM/DD/HHMM.json.gz (unmodified records)
     L->>L: group by station + hour, parse "NA", IST timestamps → ISO
     L->>D: batch write, one item per station-hour (overwrite = idempotent)
-    L->>B: put latest.json (latest reading per station) ⏳
+    L->>B: put latest.json (latest reading per station)
     L-->>S: summary {records, station_hours, hours}
 ```
 
 **A typical run today:** 4,011 records, 573 station-hours, 5 API calls, a few seconds.
 
-## 4. Workflow B: a person asks "when should I go out?" ⏳
+## 4. Workflow B: a person asks "when should I go out?" ✅
 
 ```mermaid
 sequenceDiagram
@@ -104,15 +104,14 @@ sequenceDiagram
     participant A as API Gateway
     participant E as Lambda api
     participant B as S3 latest.json
-    participant D as DynamoDB
 
     U->>W: tap a spot on the map, pick "Morning walk"
     W->>A: GET /estimate?lat&lon&activity=walk
     A->>E: invoke
     E->>B: get latest.json (cached in the warm Lambda for 5 min)
     E->>E: stations within 25 km → weights (distance², freshness, stuck flag)
-    E->>D: query the last 24 h for the ≤ 8 nearest stations
-    E->>E: estimate per hour → timeline; daily pattern → forecast → best window
+    E->>E: each station's 24 h min/avg/max + winter daily pattern → hourly model
+    E->>E: blend per hour → timeline; cleanest daylight 2 h → best window
     E->>E: confidence + reason; verdict for the activity; nearest-station comparison
     E-->>W: JSON (PRD §9)
     W-->>U: verdict card · best window · evidence · 24 h timeline
@@ -125,11 +124,11 @@ flowchart TD
     P["Point P (lat, lon), hour H"] --> N["Stations within 25 km with PM2.5/PM10<br/>at H or up to 3 h older"]
     N --> Q{Any found?}
     Q -- no --> X["404: no stations within 25 km"]
-    Q -- yes --> W["Weight = 1/max(d, 0.5)² × freshness (1.0 / 0.6 / 0.3)<br/>× 0.3 if the sensor is stuck"]
-    W --> E["Weighted average per pollutant"]
-    E --> I["NAQI sub-index per pollutant → AQI = max<br/>category from the breakpoints"]
+    Q -- yes --> W["Weight = 1/max(d, 1 km)² × freshness (1.0 ≤2h / 0.6 ≤4h / 0.3 ≤6h)<br/>× 0.1 if the sensor is stuck"]
+    W --> E["Weighted average of each station's modelled hourly value"]
+    E --> I["CPCB sub-indices (PM2.5, PM10) → AQI = max<br/>category from the NAQI bands"]
     E --> C{"Confidence"}
-    C -- "≥ 2 fresh within 5 km and they agree" --> H[High]
+    C -- "≥ 2 fresh within 5 km, ≥ 75 % agree" --> H[High]
     C -- "≥ 1 fresh within 10 km, or they disagree" --> M[Medium]
     C -- otherwise --> L["Low: 'we're guessing'"]
     I --> O["Estimate + evidence list"]
@@ -138,7 +137,7 @@ flowchart TD
     L --> O
 ```
 
-It lives in `backend/src/estimate.py` (planned). This is pure Python with no AWS imports, unit-tested like `cpcb.py`. It covers the NAQI breakpoints, distance (haversine), weighting, confidence, the daily pattern and the best window.
+It lives in `backend/src/estimate.py`. This is pure Python with no AWS imports, unit-tested like `cpcb.py`. It covers the NAQI breakpoints, distance (haversine), weighting, confidence, the daily pattern and the best window.
 
 ## 6. Data model
 
@@ -154,13 +153,13 @@ It lives in `backend/src/estimate.py` (planned). This is pure Python with no AWS
 
 **Access patterns:**
 1. The history of one station for a time range: `Query pk = STATION#x AND sk BETWEEN t1 AND t2`.
-2. The latest for all stations: read `latest.json` from S3, not DynamoDB, which avoids scans.
+2. The latest for all stations: read `latest.json` from S3, not DynamoDB, which avoids scans. **The API only does this**; DynamoDB history is for analysis and future features.
 
 ### S3 `saans-raw-<acct>` (private, public access blocked) ✅
 | Key | Content |
 |---|---|
 | `raw/YYYY/MM/DD/HHMM.json.gz` | The CPCB records from one run, unmodified (UTC run time) |
-| `latest.json` ⏳ | `[{station, city, state, lat, lon, observed_at, pollutants}]` |
+| `latest.json` | `{generated_at, stations: [{station, city, state, lat, lon, observed_at, pollutants}]}` |
 
 ## 7. Repository layout
 
@@ -172,10 +171,10 @@ saans/
 │   ├── src/
 │   │   ├── cpcb.py          fetch + parse CPCB (no AWS imports, tested) ✅
 │   │   ├── collector.py     hourly Lambda handler ✅
-│   │   ├── estimate.py      estimate engine (no AWS imports, tested) ⏳
-│   │   └── api.py           HTTP API Lambda handler ⏳
+│   │   ├── estimate.py      estimate engine (no AWS imports, tested) ✅
+│   │   └── api.py           HTTP API Lambda handler ✅
 │   └── tests/               pytest
-├── frontend/                Next.js app (App Router, TS, Tailwind) ⏳
+├── frontend/                Next.js app (App Router, TS, Tailwind) ✅ on mock data
 ├── docs/                    PRD, architecture (this file), progress
 ├── .env                     local secrets (gitignored): CPCB_API_KEY
 ├── amplify.yml              Amplify build settings ⏳

@@ -24,7 +24,10 @@ Always use the AWS profile `neurix`. In Git Bash, `--parameter-overrides` with s
 ## Contracts
 - DynamoDB readings: `pk = STATION#<station name>`, `sk = observed_at` (ISO 8601, +05:30). Attributes: station, city, state, lat, lon, observed_at, pollutants `{id: {min, avg, max}}` (Decimal).
 - S3 raw snapshots: `raw/YYYY/MM/DD/HHMM.json.gz` (UTC run time), the unmodified CPCB records.
-- `cpcb.py` has no AWS imports and is unit-tested; keep parsing logic there.
+- S3 `latest.json`: `{generated_at, stations: [...]}`, the newest reading per station; the API reads only this.
+- CPCB values are **AQI sub-indices** (0–500), 24 h rolling avg with 24 h min/max. Not µg/m³.
+- `cpcb.py` and `estimate.py` have no AWS imports and are unit-tested; keep logic there. `api.py` and `collector.py` are thin handlers.
+- API: `GET /estimate`, `GET /stations` (PRD §9). Base URL = SAM output `ApiUrl`; never commit it.
 
 ## Known gotchas
 - CPCB sends numbers as strings and `NA` for missing sensors; `last_update` is `dd-mm-yyyy HH:MM:SS` in IST.

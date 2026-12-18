@@ -129,6 +129,7 @@ Air-quality apps exist, and an earlier tour winner (The Vayu Project) also worke
 ### 7.1 Source
 - **CPCB "Real time Air Quality Index from various locations"**, on data.gov.in. Resource ID `3b01bcb8-0b14-4abf-b6f2-c1bfd384ba69`. Licence: Government Open Data License – India (credited in the README).
 - Each record covers one station, one pollutant and one hour. Fields: `country, state, city, station, last_update ("dd-mm-yyyy HH:MM:SS", IST), latitude, longitude, pollutant_id (PM2.5, PM10, NO2, SO2, CO, OZONE, NH3), min_value, max_value, avg_value`. Values arrive as strings, and missing readings as `"NA"`.
+- **What the values mean (checked on 18 Dec against stored hours):** each value is the pollutant's **AQI sub-index** (0–500 scale), **not** a concentration in µg/m³. `avg_value` is the **24-hour rolling average** of that sub-index, and `min_value` / `max_value` are its lowest and highest hourly values over the last 24 hours. Evidence: hour to hour, `max` stays fixed while `min` keeps falling, and every pollutant, CO included, sits on the 0–500 scale.
 - The feed only holds the **current** hour. History exists only because we store it.
 - Each team member gets a personal API key (free, 1,000 records per page). The key is kept in `.env` and the Lambda's environment, never in git.
 
@@ -136,20 +137,20 @@ Air-quality apps exist, and an earlier tour winner (The Vayu Project) also worke
 | Store | Key | Content |
 |---|---|---|
 | S3 `saans-raw-<acct>` | `raw/YYYY/MM/DD/HHMM.json.gz` (run time, UTC) | The unmodified records from each run, for replay and audit |
-| S3 (M2) | `latest.json` | The latest reading per station (all of India, about 600 stations, around 100 KB) |
+| S3 | `latest.json` ✅ | `{generated_at, stations: [...]}`: the newest reading per station (all of India, about 570 stations, around 250 KB). The API reads only this file |
 | DynamoDB `ReadingsTable` | `pk = STATION#<name>`, `sk = <observed_at ISO +05:30>` | station, city, state, lat, lon, observed_at, `pollutants {id: {min, avg, max}}` |
 
 ### 7.3 Data quality issues we must handle
 - Stations that stop reporting: their `last_update` falls behind.
-- **Stuck sensors**, the same value for many hours. We detect these from history and give them less weight.
+- **Stuck sensors**: a station whose 24 h `min` equals its `max` hasn't changed all day. It counts ×0.1.
 - `NA` values, and stations that report only some pollutants.
 - Duplicate or extra spaces in station names. We trim them and key on the name.
-- **Open question to settle by Fri night:** is `avg_value` a 24-hour rolling average or the hourly value? We'll check how it changes from hour to hour in our history. This decides whether "now" means the last hour or the last 24 hours. Either way, the UI will label it honestly.
+- ~~Open question: is `avg_value` hourly or a 24 h average?~~ **Settled:** it's a 24 h rolling average of the AQI sub-index (§7.1). We don't get true hourly values, so the hour-by-hour shape is modelled (§8.5).
 
 ## 8. How the estimate works
 
 ### 8.1 AQI scale
-We use India's **National AQI (NAQI)** breakpoints and categories for PM2.5 and PM10 (µg/m³):
+We use India's **National AQI (NAQI)** categories. CPCB already sends PM2.5 and PM10 as **sub-indices** on this scale (§7.1), so we don't convert from concentrations ourselves; the concentration columns are for reference only:
 
 | Category | AQI | PM2.5 | PM10 | Colour |
 |---|---|---|---|---|
@@ -160,31 +161,31 @@ We use India's **National AQI (NAQI)** breakpoints and categories for PM2.5 and 
 | Very Poor | 301–400 | 121–250 | 351–430 | red |
 | Severe | 401–500 | 250+ | 430+ | maroon |
 
-Sub-indices are linearly interpolated within each band. Our headline number is **"estimated AQI (PM-based)"**: the higher of the PM2.5 and PM10 sub-indices. The official AQI needs at least 3 pollutants, so the label says so.
+Our headline number is **"estimated AQI (PM-based)"**: the higher of the PM2.5 and PM10 sub-indices, as CPCB itself does. The official AQI needs at least 3 pollutants, so the label says so. In the API, `pm25` / `pm10` are these sub-indices (24 h averages), **not µg/m³**.
 
 ### 8.2 Estimate at a point (inverse-distance weighting)
 For a point P and an hour H:
-1. Take stations within **25 km** of P that have a PM2.5 or PM10 value for hour H or earlier, up to 3 hours old.
-2. Weight each station: `w = 1 / max(d, 0.5 km)² × freshness`, where freshness is 1.0 at 0–1 h old, 0.6 at 2 h and 0.3 at 3 h. A station flagged as stuck gets × 0.3.
-3. Estimate = Σ wᵢ·valueᵢ / Σ wᵢ, per pollutant. Then compute the sub-indices and the headline AQI.
+1. Take stations within **25 km** of P that have a PM2.5 or PM10 value up to 6 hours old.
+2. Weight each station: `w = 1 / max(d, 1 km)² × freshness`, where freshness is 1.0 up to 2 h old (CPCB publishes about 30 min after the hour), 0.6 up to 4 h and 0.3 up to 6 h. A stuck station (§7.3) gets ×0.1.
+3. Estimate = Σ wᵢ·valueᵢ / Σ wᵢ, using each station's modelled value for that hour (§8.5). The headline AQI is the higher of the PM2.5 and PM10 results.
 4. Return the stations used, with distance, age, value and weight share. This is the **evidence**.
 
 ### 8.3 Confidence
 | Level | Rule (all conditions in the row) |
 |---|---|
-| **High** | ≥ 2 fresh stations (≤ 1 h) within 5 km, **and** their values fall within one AQI category of each other |
+| **High** | ≥ 2 fresh (≤ 2 h), non-stuck stations within 5 km, **and** at least 75 % of them are within one AQI category of the middle one |
 | **Medium** | ≥ 1 fresh station within 10 km, **or** high-level coverage but the stations disagree |
-| **Low** | Everything else: the nearest fresh station is over 10 km away, or all data is over 1 h old. The UI says "we're guessing" |
+| **Low** | Everything else: the nearest fresh station is over 10 km away, or all data is over 2 h old. The reason starts with "we're guessing" |
 
 The UI always gives the reason in plain words ("2 stations within 4 km agree; the closest reported 3 hours ago").
 
 ### 8.4 "Nearest station" comparison
-This is the single nearest station's latest value, without weighting or freshness checks: what a typical app shows. It sits next to our estimate, and we highlight cases where the two differ by a category or more.
+This is the single nearest station's latest 24 h average AQI, without weighting, freshness or stuck checks: what a typical app shows. It sits next to our estimate, and we highlight cases where the two differ by a category or more.
 
 ### 8.5 Best window today
-1. **Daily pattern:** for the stations near P, compare each hour of the day with the station's daily average, using stored history. Before enough history exists, fall back to a default winter pattern for North India: cleanest around 13:00–17:00, worst around 22:00–08:00, as the mixing height rises and falls.
-2. **Forecast for the remaining hours today** = current estimate × (pattern[hour] / pattern[now]). With S3 approved, blend in the Open-Meteo forecast.
-3. **Best window** = the 2-hour block with the lowest expected AQI between now and 21:00. The forecast confidence is never higher than *medium*.
+1. **Hourly model per station:** CPCB gives each station's 24 h average, min and max (§7.1), but not the hourly values. We lay that min-to-max spread on a typical **North India winter daily pattern** (cleanest around 14:00–16:00, worst around 21:00–23:00, as the mixing height rises and falls), centred on the station's own 24 h average and clamped to its min and max. With S3 approved, the Open-Meteo forecast would replace the fixed pattern.
+2. **Timeline** = the blended modelled value per hour for the last 24 h (`kind: observed`, since it's built from the measured 24 h range) and the hours ahead (`kind: forecast`: confidence at most *medium*, and *low* beyond 6 hours).
+3. **Best window** = the cleanest 2-hour block in daylight (starting at 06:00 or later, ending by 21:00) within the next 24 hours, so in the evening it is tomorrow's window. `best_window` can be `null` if there is none.
 4. **Verdict per activity** (the AQI each activity can tolerate):
 
 | Activity | Go | Short or masked | Stay in |
@@ -232,10 +233,22 @@ Base URL comes from the SAM output `ApiUrl`. It's set in the frontend as `NEXT_P
               "text": "Go out between 2 pm and 4 pm. Right now it's Very Poor."}
 }
 ```
-`verdict.level` is one of `go | caution | wait | stay_in`. Errors: `400` for bad coordinates or activity; `404` with `"no stations within 25 km"` when the point is out of coverage.
+`verdict.level` is one of `go | caution | wait | stay_in`:
+- `go`: now ≤ the activity's "go" limit (§8.5).
+- `caution`: now ≤ the "short or masked" limit; the text adds a better window if one is clean enough to "go".
+- `wait`: now is above the "short or masked" limit, but the best window isn't.
+- `stay_in`: even the best window is above the "short or masked" limit.
+
+`pm25` / `pm10` (in `now` and in `evidence`) are AQI sub-indices, not µg/m³, and can be `null` if no nearby station reported that pollutant. `best_window` can be `null`.
+
+**Errors** always have the body `{"error": "<message>"}`:
+- `400`: lat or lon missing or not numbers, out of range, or an unknown activity.
+- `404`: `"no stations within 25 km"` when the point is out of coverage, or every nearby station is more than 6 hours old.
+
+The response has `cache-control: public, max-age=60`.
 
 ### `GET /stations`
-The latest reading per station for the map: `[{station, city, state, lat, lon, observed_at, age_hours, aqi, category, pm25, pm10}]`. It's read from `latest.json` and cached for 5 minutes.
+The latest reading per station for the map: `[{station, city, state, lat, lon, observed_at, age_hours, aqi, category, pm25, pm10}]`. `aqi`, `pm25` and `pm10` are 24 h average sub-indices. It's read from `latest.json` and cached for 5 minutes (`max-age=300`).
 
 ## 10. Architecture (summary)
 

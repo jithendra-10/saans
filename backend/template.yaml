@@ -1,6 +1,6 @@
 AWSTemplateFormatVersion: '2010-09-09'
 Transform: AWS::Serverless-2016-10-31
-Description: Saans - when is the air safe to go out (hourly CPCB collector)
+Description: Saans - when is the air safe to go out (hourly CPCB collector + estimate API)
 
 Parameters:
   CpcbApiKey:
@@ -65,10 +65,51 @@ Resources:
             # CPCB publishes each hour's reading about 30 min later; :15 UTC is :45 IST.
             ScheduleExpression: cron(15 * * * ? *)
 
+  HttpApi:
+    Type: AWS::Serverless::HttpApi
+    Properties:
+      CorsConfiguration:
+        AllowOrigins: ['*']
+        AllowMethods: [GET, OPTIONS]
+        AllowHeaders: [content-type]
+
+  ApiFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      Runtime: python3.12
+      CodeUri: src/
+      Handler: api.handler
+      Timeout: 15
+      MemorySize: 512
+      Architectures: [arm64]
+      Environment:
+        Variables:
+          BUCKET: !Sub saans-raw-${AWS::AccountId}
+      Policies:
+        - S3ReadPolicy:
+            BucketName: !Sub saans-raw-${AWS::AccountId}
+      Events:
+        Estimate:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref HttpApi
+            Path: /estimate
+            Method: GET
+        Stations:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref HttpApi
+            Path: /stations
+            Method: GET
+
 Outputs:
+  ApiUrl:
+    Value: !Sub https://${HttpApi}.execute-api.${AWS::Region}.amazonaws.com
   ReadingsTableName:
     Value: !Ref ReadingsTable
   RawBucketName:
     Value: !Ref RawBucket
   CollectorFunctionName:
     Value: !Ref CollectorFunction
+  ApiFunctionName:
+    Value: !Ref ApiFunction

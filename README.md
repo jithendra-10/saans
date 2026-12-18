@@ -11,11 +11,11 @@ Built for AWS Winter Hacks 2026 (idea: *Clear Air Window*).
 ## Status
 
 - [x] Hourly collector: CPCB real-time readings → S3 (raw) + DynamoDB (one item per station-hour), so we build our own history (CPCB only publishes the current hour).
-- [ ] Estimate for a location with confidence and evidence
-- [ ] Best-window recommendation
-- [ ] Web app on Amplify
+- [x] Estimate API for any location: AQI with confidence and evidence, 24 h timeline, best window and a verdict per activity (`GET /estimate`, `GET /stations`)
+- [x] Web app (Next.js) on mock data
+- [ ] Web app on live data, with a map, on Amplify
 
-## Architecture (so far)
+## Architecture
 
 ```
 EventBridge Scheduler (hourly, :45 IST)
@@ -23,7 +23,14 @@ EventBridge Scheduler (hourly, :45 IST)
       → data.gov.in CPCB "Real time Air Quality Index" API
       → S3  raw/YYYY/MM/DD/HHMM.json.gz
       → DynamoDB  pk = STATION#<name>, sk = <observed_at ISO, IST>
+      → S3  latest.json (newest reading per station)
+
+Browser (Next.js web app)
+  → API Gateway HTTP API  GET /estimate?lat&lon&activity · GET /stations
+      → Lambda api (Python 3.12): reads latest.json, runs the estimate engine
 ```
+
+Full diagrams: [docs/architecture.md](docs/architecture.md).
 
 Region: `ap-southeast-2` (Sydney).
 
