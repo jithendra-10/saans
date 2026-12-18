@@ -17,6 +17,10 @@ from typing import Any
 Station = dict[str, Any]
 
 RADIUS_KM = 25.0
+# When nothing usable is within RADIUS_KM / 6 h, we still answer (with low confidence) from anything within
+# FAR_RADIUS_KM and FAR_MAX_AGE hours, instead of refusing: "a distant reading from hours ago" is the hard case.
+FAR_RADIUS_KM = 75.0
+FAR_MAX_AGE = 24.0
 PM = ("PM2.5", "PM10")
 ACTIVITIES = {  # (go if AQI <=, short/masked if <=, else stay in): CPCB health advice per NAQI band
     "walk": (200, 300),
@@ -158,19 +162,25 @@ def window_label(start: datetime, end: datetime, now: datetime) -> str:
 
 # ---------- the estimate ----------
 
-def candidates(stations: list[Station], lat: float, lon: float, now: datetime) -> list[dict]:
-    """Stations within 25 km with PM data, nearest first, with their raw weights."""
+def candidates(stations: list[Station], lat: float, lon: float, now: datetime, far: bool = False) -> list[dict]:
+    """Stations with PM data within RADIUS_KM (or FAR_RADIUS_KM if `far`), nearest first, with raw weights.
+
+    With `far`, readings up to FAR_MAX_AGE hours old still get a small weight.
+    """
+    radius = FAR_RADIUS_KM if far else RADIUS_KM
     out = []
     for st in stations:
         aqi = station_aqi(st)
         if aqi is None:
             continue
         d = haversine_km(lat, lon, st["lat"], st["lon"])
-        if d > RADIUS_KM:
+        if d > radius:
             continue
         age = age_hours(st, now)
         stuck = is_stuck(st)
         fresh = freshness(age)
+        if far and fresh == 0 and age <= FAR_MAX_AGE:
+            fresh = 0.1
         weight = fresh / max(d, 1.0) ** 2 * (0.1 if stuck else 1.0)  # a station speaks for ~1 km around it
         out.append({"station": st, "distance_km": d, "age": age, "aqi": aqi[0], "dominant": aqi[1],
                     "stuck": stuck, "weight": weight})
@@ -199,7 +209,9 @@ def confidence(used: list[dict]) -> tuple[str, str]:
         return "medium", f"the closest up-to-date station is {near[0]['distance_km']:.1f} km away{stuck_note}"
     if fresh:
         return "low", f"we're guessing: the nearest up-to-date station is {fresh[0]['distance_km']:.0f} km away"
-    return "low", "we're guessing: every nearby station is more than 2 hours old"
+    closest = min(used, key=lambda c: c["distance_km"])
+    return "low", (f"we're guessing: no station has reported in the last 2 hours; the closest reading is "
+                   f"{closest['distance_km']:.0f} km away and {closest['age']:.0f} hours old")
 
 
 def best_window(expected: dict[datetime, float], now_hour: datetime) -> tuple[datetime, datetime, float] | None:
@@ -271,8 +283,11 @@ def estimate(stations: list[Station], lat: float, lon: float, now: datetime, act
 
     nearby = candidates(stations, lat, lon, now)
     used = [c for c in nearby if c["weight"] > 0]
+    if not used:  # nothing close and recent: answer from distant or old readings, with low confidence
+        nearby = candidates(stations, lat, lon, now, far=True)
+        used = [c for c in nearby if c["weight"] > 0]
     if not used:
-        raise NoStations("no stations within 25 km")
+        raise NoStations(f"no station has reported within {FAR_RADIUS_KM:.0f} km in the last {FAR_MAX_AGE:.0f} hours")
 
     total = sum(c["weight"] for c in used)
     share = {id(c): c["weight"] / total for c in used}
@@ -344,7 +359,9 @@ def estimate(stations: list[Station], lat: float, lon: float, now: datetime, act
                 "pm25": r1(pm_values(c["station"]).get("PM2.5", {}).get("avg")),
                 "pm10": r1(pm_values(c["station"]).get("PM10", {}).get("avg")),
                 "weight": round(share[id(c)], 2),
-                "flags": (["stale"] if c["age"] > 2 else []) + (["stuck"] if c["stuck"] else []),
+                "observed_at": c["station"]["observed_at"],
+                "flags": ((["stale"] if c["age"] > 2 else []) + (["stuck"] if c["stuck"] else [])
+                          + (["far"] if c["distance_km"] > RADIUS_KM else [])),
             } for c in used[:8]],
         },
         "nearest_station": {

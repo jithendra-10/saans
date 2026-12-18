@@ -90,7 +90,7 @@ Every change reaches `main` through a **pull request that Jithendra reviews and 
 - Phone first: it must work at **360 px wide**, and on a laptop.
 - AQI colours from `docs/PRD.md` §8.1; **always show the category text**, never colour alone.
 - Always show data age and confidence; round AQI to whole numbers.
-- Handle loading, error (`404` "no stations within 25 km", network failure) and empty states.
+- Handle loading, error (`404` "no station has reported within 75 km in the last 24 hours", network failure) and empty states. In `/compare`, one ground can have `error` set while the others are fine.
 - Strict TypeScript: no `any`, no `@ts-ignore`, no disabled lint rules.
 
 ## 8. When to stop and ask Dundi

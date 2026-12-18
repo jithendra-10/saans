@@ -99,11 +99,21 @@ def test_low_confidence_when_only_stale_or_far_stations():
     assert "stale" in out["now"]["evidence"][0]["flags"]
 
 
+def test_distant_or_old_reading_still_answers_with_low_confidence():
+    far = [st("40 km away", 28.99, 77.21, (100, 200, 300))]
+    out = estimate(far, *CP, NOW)
+    assert out["now"]["confidence"] == "low" and "far" in out["now"]["evidence"][0]["flags"]
+    old = [st("Very old", 28.63, 77.21, (100, 200, 300), hours_old=9)]
+    out = estimate(old, *CP, NOW)
+    assert out["now"]["confidence"] == "low"
+    assert "10 hours old" in out["now"]["confidence_reason"]  # observed at :00, so 9 h 40 min
+
+
 def test_no_stations_raises():
     with pytest.raises(NoStations):
-        estimate(central_delhi(), 19.07, 72.88, NOW)  # Mumbai: nothing within 25 km
+        estimate(central_delhi(), 19.07, 72.88, NOW)  # Mumbai: nothing within 75 km
     with pytest.raises(NoStations):
-        estimate([st("Very old", 28.63, 77.21, (100, 200, 300), hours_old=9)], *CP, NOW)
+        estimate([st("Two days old", 28.63, 77.21, (100, 200, 300), hours_old=48)], *CP, NOW)
 
 
 def test_bad_input_raises_value_error():

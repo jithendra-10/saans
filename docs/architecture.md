@@ -21,7 +21,7 @@ flowchart LR
         COL["Lambda: collector<br/>Python 3.12, arm64 ✅"]
         S3[("S3 saans-raw-&lt;acct&gt;<br/>raw/…/HHMM.json.gz ✅<br/>latest.json ✅")]
         DDB[("DynamoDB ReadingsTable<br/>STATION#name / observed_at ✅")]
-        API["API Gateway HTTP API<br/>GET /estimate · GET /stations ✅"]
+        API["API Gateway HTTP API<br/>GET /estimate · /compare · /stations ✅"]
         EST["Lambda: api<br/>estimate · timeline · best window ✅"]
         CW["CloudWatch Logs ✅"]
         AMP["Amplify Hosting<br/>Next.js web app ⏳"]
@@ -38,6 +38,7 @@ flowchart LR
     USER --> AMP
     AMP -- "fetch JSON" --> API --> EST
     EST -- "latest.json" --> S3
+    EST -- "/compare: last 24 h per station" --> DDB
     EST -- "hourly shape, cached 30 min" --> OM
     EST -.-> CW
     GH -- "push to main = auto build" --> AMP
@@ -119,13 +120,42 @@ sequenceDiagram
     W-->>U: verdict card · best window · evidence · 24 h timeline
 ```
 
+### Workflow C: the cricket captain compares grounds ✅
+
+```mermaid
+sequenceDiagram
+    autonumber
+    actor C as Captain
+    participant W as Web app (Amplify)
+    participant A as API Gateway
+    participant E as Lambda api
+    participant B as S3 latest.json
+    participant O as Open-Meteo
+    participant D as DynamoDB
+
+    C->>W: pick 2–5 grounds, activity = sport
+    W->>A: GET /compare?grounds=lat,lon,Name|…
+    A->>E: invoke
+    E->>B: latest.json (cached 5 min)
+    par per ground
+        E->>O: hourly forecast (cached 30 min)
+    and per nearby station
+        E->>D: query last 24 h (reporting history)
+    end
+    E->>E: estimate per ground → best window × confidence penalty → one ground + time
+    E-->>W: recommendation + per-ground evidence (last reported, reported x of y hours)
+    W-->>C: "Practise at IIT Delhi, 2–4 pm; IIT Roorkee looks cleaner but its only reading is 44 km away"
+```
+
 ## 5. The estimate engine
 
 ```mermaid
 flowchart TD
-    P["Point P (lat, lon), hour H"] --> N["Stations within 25 km with PM2.5/PM10<br/>at H or up to 3 h older"]
+    P["Point P (lat, lon), hour H"] --> N["Stations within 25 km with PM2.5/PM10<br/>up to 6 h old"]
     N --> Q{Any found?}
-    Q -- no --> X["404: no stations within 25 km"]
+    Q -- no --> F{"Any within 75 km,<br/>up to 24 h old?"}
+    F -- no --> X["404: no station within 75 km / 24 h"]
+    F -- "yes: freshness 0.1, confidence low" --> W
     Q -- yes --> W["Weight = 1/max(d, 1 km)² × freshness (1.0 ≤2h / 0.6 ≤4h / 0.3 ≤6h)<br/>× 0.1 if the sensor is stuck"]
     W --> E["Weighted average of each station's modelled hourly value"]
     E --> I["CPCB sub-indices (PM2.5, PM10) → AQI = max<br/>category from the NAQI bands"]
@@ -155,7 +185,8 @@ It lives in `backend/src/estimate.py`. This is pure Python with no AWS imports, 
 
 **Access patterns:**
 1. The history of one station for a time range: `Query pk = STATION#x AND sk BETWEEN t1 AND t2`.
-2. The latest for all stations: read `latest.json` from S3, not DynamoDB, which avoids scans. **The API only does this**; DynamoDB history is for analysis and future features.
+2. The latest for all stations: read `latest.json` from S3, not DynamoDB, which avoids scans.
+3. **Reporting history for `/compare`:** for the stations near each ground (up to 8 per ground), query `pk = STATION#<name>`, `sk > now − 24 h`, projecting only `sk`. This gives "reported 4 of the last 5 hours" per station. Queries run in parallel.
 
 ### S3 `saans-raw-<acct>` (private, public access blocked) ✅
 | Key | Content |

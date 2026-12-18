@@ -5,6 +5,7 @@
 | **Product** | Saans (साँस, "breath") |
 | **One line** | When is the air safe to go out, right where you are, and how sure are we? |
 | **Event** | AWS Winter Hacks 2026 (WeMakeDevs × AWS), idea track **Clear Air Window** |
+| **The brief** | *Help a campus cricket captain pick a time and ground for practice during a spell of winter smog. Compare nearby air-quality readings and show when each station last reported. Hard part: a useful comparison when one ground has a station next door and another has only a distant reading from hours ago.* Services: EventBridge, Lambda, DynamoDB, Amplify |
 | **Team** | Jithendra Gudidha, Dundi Naga Sree Kakarala |
 | **Deadline** | Sun 20 Dec 2026. Team target 21:00 IST; the submission form closes at midnight IST |
 | **Region** | AWS `ap-southeast-2` (Sydney), the only Region the project account allows |
@@ -40,6 +41,11 @@ You pick a spot, or let the browser find you, and pick an activity. Saans answer
 > **Go out between 2 pm and 4 pm today. Expected AQI around 180 (Moderate).**
 > Right now it's about 290 (Poor). Confidence: **medium**. Two stations within 4 km agree, but the closest one last reported 3 hours ago.
 > [Show evidence: the 4 stations used, distance, age, reading]
+
+**For the brief's cricket captain** (our lead demo story), Saans compares the grounds and picks one, with the time:
+
+> **Practise at IIT Delhi, 2 pm–4 pm tomorrow: expected Moderate (110).** IIT Roorkee may look cleaner (66), but we trust it less: the nearest up-to-date station is 44 km away.
+> [Each ground: confidence, best window, and every station behind it, with when it last reported and how many of the last hours it reported]
 
 ### What makes it different (originality)
 
@@ -77,7 +83,7 @@ Air-quality apps exist, and an earlier tour winner (The Vayu Project) also worke
 |---|---|---|
 | **Morning walker** (55, Delhi) | "Is 6:30 am OK, or should I go in the afternoon?" | A clear time window and a simple verdict |
 | **Parent / PE teacher** | "Can the kids play outside after school?" | A stricter threshold for children, and an answer for 3–5 pm |
-| **Campus cricket captain** (the official brief) | "Which ground, and what time, for practice this week?" | Compare 2–3 places and pick the best window |
+| **Campus cricket captain** (the official brief, **our lead story**) | "Which ground, and what time, for practice this week?" | Compare 2–5 grounds, one recommended ground and time, and when each station last reported |
 | **Carer of someone with asthma** | "Is it safe to take Papa to the park?" | The strictest threshold, a big "stay in" when needed, and confidence shown clearly |
 
 ## 5. User stories
@@ -88,7 +94,7 @@ Air-quality apps exist, and an earlier tour winner (The Vayu Project) also worke
 4. As a user, I see **the best window today**: the hours with the cleanest expected air, plus confidence.
 5. As a user, I can **open the evidence**: the stations used, their distance, how old their data is, their reading, and how much each counted.
 6. As a user, I see **a timeline for my spot**: the last 24 hours (estimated from real readings) and the rest of today (forecast), each hour coloured by AQI category.
-7. As a user, I can **compare places** (for example, two cricket grounds) and see which is cleaner, and when.
+7. As a **campus cricket captain**, I can **compare grounds** and get one recommended ground and time, see when each station last reported, and see why a ground that looks cleaner may not be trusted.
 8. As a user, I'm **warned clearly** when data is thin or stale ("low confidence: the nearest fresh station is 14 km away").
 9. *(Should)* As a user, I can switch the interface to **Hindi**.
 10. *(Should)* As a user, I can **share** today's verdict as an image or link on WhatsApp.
@@ -108,11 +114,12 @@ Air-quality apps exist, and an earlier tour winner (The Vayu Project) also worke
 | M7 | Web app: map, location, activity, verdict card, evidence, timeline | Next.js on Amplify Hosting |
 | M8 | "Nearest station" comparison in the UI | Powers the demo moment |
 | M9 | Demo places preloaded (Delhi ×3, Noida, Gurugram, Lucknow) | Reliable demo |
+| M10 ✅ API | **Compare grounds** `/compare`: best ground and time, station last-reported times and reporting history from DynamoDB (§9) | The brief's main question; promoted from S1 on 18 Dec |
 
 ### Should have (if time allows, in this order)
 | # | Feature |
 |---|---|
-| S1 | Compare 2–3 places side by side (the cricket-captain story) |
+| S1 | ~~Compare places~~ → now Must M10 |
 | S2 | Hindi UI toggle |
 | S3 ✅ | A better forecast using the Open-Meteo air-quality forecast (free, no key; approved 18 Dec), calibrated to the stations (§8.5) |
 | S4 | Share card (image) |
@@ -165,7 +172,7 @@ Our headline number is **"estimated AQI (PM-based)"**: the higher of the PM2.5 a
 
 ### 8.2 Estimate at a point (inverse-distance weighting)
 For a point P and an hour H:
-1. Take stations within **25 km** of P that have a PM2.5 or PM10 value up to 6 hours old.
+1. Take stations within **25 km** of P that have a PM2.5 or PM10 value up to 6 hours old. **If there are none**, don't refuse: take stations within **75 km** and up to **24 hours** old, give old ones a small freshness weight (0.1), and answer with **low** confidence and a reason ("the closest reading is 44 km away and 9 hours old"). That is the brief's hard case.
 2. Weight each station: `w = 1 / max(d, 1 km)² × freshness`, where freshness is 1.0 up to 2 h old (CPCB publishes about 30 min after the hour), 0.6 up to 4 h and 0.3 up to 6 h. A stuck station (§7.3) gets ×0.1.
 3. Estimate = Σ wᵢ·valueᵢ / Σ wᵢ, using each station's modelled value for that hour (§8.5). The headline AQI is the higher of the PM2.5 and PM10 results.
 4. Return the stations used, with distance, age, value and weight share. This is the **evidence**.
@@ -247,9 +254,48 @@ Base URL comes from the SAM output `ApiUrl`. It's set in the frontend as `NEXT_P
 
 **Errors** always have the body `{"error": "<message>"}`:
 - `400`: lat or lon missing or not numbers, out of range, or an unknown activity.
-- `404`: `"no stations within 25 km"` when the point is out of coverage, or every nearby station is more than 6 hours old.
+- `404`: `"no station has reported within 75 km in the last 24 hours"` when the point is out of coverage. A point with only distant or old readings gets a low-confidence answer instead (§8.2).
+
+Each `evidence` item also has `observed_at` (when the station last reported), and `flags` can include `far` (more than 25 km away).
 
 The response has `cache-control: public, max-age=60`.
+
+### `GET /compare?grounds=28.688,77.21,DU North Campus|28.545,77.193,IIT Delhi&activity=sport`
+**The brief's question: which ground, and when?** `grounds` is 2 to 5 entries separated by `|`, each `lat,lon,Name` (the name is optional, up to 60 characters; URL-encode the whole value). `activity` defaults to `sport`.
+
+```json
+{
+  "activity": "sport",
+  "generated_at": "2026-12-18T19:57:00+05:30",
+  "recommendation": {
+    "ground": "IIT Delhi", "start": "2026-12-19T14:00:00+05:30", "end": "2026-12-19T16:00:00+05:30",
+    "aqi": 110, "category": "Moderate", "confidence": "medium",
+    "text": "Practise at IIT Delhi, 2 pm–4 pm tomorrow: expected Moderate (110). IIT Roorkee may look cleaner (66), but we trust it less: we're guessing: the nearest up-to-date station is 44 km away."
+  },
+  "grounds": [
+    {
+      "name": "IIT Delhi", "lat": 28.545, "lon": 77.193, "error": null,
+      "now": {"aqi": 209, "category": "Poor", "confidence": "high",
+              "confidence_reason": "5 stations within 2 km reported in the last 2 hours and agree"},
+      "best_window": {"start": "…", "end": "…", "aqi": 110, "category": "Moderate", "confidence": "medium"},
+      "verdict": {"activity": "sport", "level": "stay_in", "text": "…"},
+      "forecast_source": "open-meteo",
+      "nearest_station": {"station": "IIT Delhi, Delhi - IITM", "distance_km": 0.3, "aqi": 233, "category": "Poor", "age_hours": 1},
+      "stations": [
+        {"station": "IIT Delhi, Delhi - IITM", "distance_km": 0.3, "age_hours": 1,
+         "last_reported": "2026-12-18T19:00:00+05:30", "reported_hours": 4, "checked_hours": 5,
+         "weight": 0.52, "flags": []}
+      ]
+    },
+    {"name": "Somewhere remote", "lat": 19.07, "lon": 72.88,
+     "error": "no station has reported within 75 km in the last 24 hours"}
+  ]
+}
+```
+- **How the pick works:** each ground's best window (§8.5) is multiplied by a penalty for weaker evidence (high ×1.0, medium ×1.15, low ×1.35), and the lowest wins. So a ground that only *looks* cleaner because its one reading is far away or hours old doesn't win by default. The text names that ground and why we trust it less. If the winner itself is low confidence, the text says "This is a guess: …" and names the best well-measured ground instead. If even the winner is above the activity's "short or masked" limit, it suggests practising indoors.
+- **`stations`** are the stations behind each ground's estimate (up to 8), with **when each last reported** and **how reliably it has been reporting**: `reported_hours` of the `checked_hours` our collector ran in the last 24 h, read from **DynamoDB**. `reported_hours` is `null` if we have no history for it. `flags` can include `stale` (> 2 h old), `stuck`, `far` (> 25 km) and `patchy` (reported fewer than half the checked hours).
+- A ground with no usable station has `error` set and the other fields left out; it never fails the whole request. `recommendation` is `null` if no ground has a window.
+- Errors: `400` for a bad `grounds` value (fewer than 2, more than 5, or not numbers) or an unknown activity.
 
 ### `GET /stations`
 The latest reading per station for the map: `[{station, city, state, lat, lon, observed_at, age_hours, aqi, category, pm25, pm10}]`. `aqi`, `pm25` and `pm10` are 24 h average sub-indices. It's read from `latest.json` and cached for 5 minutes (`max-age=300`).
@@ -263,7 +309,7 @@ Full diagrams and flows are in [architecture.md](architecture.md).
 | **EventBridge Scheduler** | Runs the collector every hour at :45 IST (about 30 min after CPCB publishes) |
 | **Lambda** (Python 3.12, arm64) | `collector`: fetch, store, write `latest.json`. `api`: estimate, timeline, best window |
 | **S3** | Raw snapshots (audit and replay) and `latest.json` |
-| **DynamoDB** (on-demand) | Hourly history per station, the base for timelines and patterns |
+| **DynamoDB** (on-demand) | Hourly history per station. `/compare` reads each nearby station's last 24 h to show how reliably it has been reporting |
 | **API Gateway HTTP API** | Public JSON API with CORS |
 | **Amplify Hosting** | The Next.js web app, deployed automatically from GitHub `main` |
 | **CloudWatch Logs** | Run summaries and errors for every Lambda |

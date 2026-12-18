@@ -79,21 +79,30 @@ Resources:
       Runtime: python3.12
       CodeUri: src/
       Handler: api.handler
-      Timeout: 15
+      Timeout: 20
       MemorySize: 512
       Architectures: [arm64]
       Environment:
         Variables:
           BUCKET: !Sub saans-raw-${AWS::AccountId}
+          TABLE: !Ref ReadingsTable
       Policies:
         - S3ReadPolicy:
             BucketName: !Sub saans-raw-${AWS::AccountId}
+        - DynamoDBReadPolicy:
+            TableName: !Ref ReadingsTable
       Events:
         Estimate:
           Type: HttpApi
           Properties:
             ApiId: !Ref HttpApi
             Path: /estimate
+            Method: GET
+        Compare:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref HttpApi
+            Path: /compare
             Method: GET
         Stations:
           Type: HttpApi

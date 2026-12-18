@@ -1,30 +1,38 @@
-"""HTTP API (API Gateway HTTP API, payload v2): GET /estimate and GET /stations.
+"""HTTP API (API Gateway HTTP API, payload v2): GET /estimate, GET /compare and GET /stations.
 
 Both read latest.json from S3 (written by the collector every hour), cached for 5 minutes in a warm
 Lambda. /estimate also asks Open-Meteo (free, no key, CC BY 4.0) for the hourly PM forecast at the point,
 cached for 30 minutes per ~10 km grid cell; if that fails, the estimate falls back to a fixed winter pattern.
-The maths lives in estimate.py.
+/compare (pick the best ground and time) also reads each nearby station's last 24 h from DynamoDB to show
+how reliably it has been reporting. The maths lives in estimate.py and compare.py.
 """
 import json
 import os
 import time
 import urllib.parse
 import urllib.request
-from datetime import datetime
+from concurrent.futures import ThreadPoolExecutor
+from datetime import datetime, timedelta
 
 import boto3
+from boto3.dynamodb.conditions import Key
 
+from compare import compare, parse_grounds
 from cpcb import IST
-from estimate import NoStations, estimate, stations_list
+from estimate import NoStations, candidates, estimate, stations_list
 
 BUCKET = os.environ["BUCKET"]
+TABLE = os.environ["TABLE"]
 CACHE_SECONDS = 300
+HISTORY_STATIONS_PER_GROUND = 8
 
 s3 = boto3.client("s3")
+table = boto3.resource("dynamodb").Table(TABLE)
 _cache: dict = {"at": 0.0, "stations": []}
 
 OPEN_METEO = "https://air-quality-api.open-meteo.com/v1/air-quality"
 FORECAST_SECONDS = 1800
+MAX_FORECAST_THREADS = 5
 _forecasts: dict[tuple[float, float], tuple[float, dict | None]] = {}
 
 
@@ -57,6 +65,26 @@ def open_meteo_forecast(lat: float, lon: float) -> dict[datetime, dict[str, floa
     return forecast
 
 
+def station_hours(station: str, since: str) -> list[str]:
+    """The hours (sort keys) a station reported since `since`, from DynamoDB."""
+    resp = table.query(KeyConditionExpression=Key("pk").eq(f"STATION#{station}") & Key("sk").gt(since),
+                       ProjectionExpression="sk")
+    return [item["sk"] for item in resp["Items"]]
+
+
+def reporting_history(stations: list[dict], grounds: list[dict], now: datetime) -> tuple[dict[str, list[str]], int]:
+    """Last-24 h reporting hours for the stations near each ground, plus how many hours we collected."""
+    names: set[str] = set()
+    for g in grounds:
+        near = candidates(stations, g["lat"], g["lon"], now) or candidates(stations, g["lat"], g["lon"], now, far=True)
+        names.update(c["station"]["station"] for c in near[:HISTORY_STATIONS_PER_GROUND])
+    since = (now - timedelta(hours=24)).isoformat(timespec="seconds")
+    with ThreadPoolExecutor(max_workers=8) as pool:
+        hours = dict(zip(names, pool.map(lambda n: station_hours(n, since), names)))
+    checked = len({h for hs in hours.values() for h in hs})  # hours our collector covered (we started 18 Dec)
+    return hours, min(checked, 24)
+
+
 def respond(status: int, body: object, max_age: int = 0) -> dict:
     headers = {"content-type": "application/json"}
     if max_age:
@@ -83,6 +111,14 @@ def handler(event: dict, context: object) -> dict:
             stations = latest_stations()
             forecast = open_meteo_forecast(lat, lon) if -90 <= lat <= 90 and -180 <= lon <= 180 else None
             result = estimate(stations, lat, lon, now, q.get("activity", "walk"), forecast=forecast)
+            return respond(200, result, max_age=60)
+        if path == "/compare":
+            grounds = parse_grounds(q.get("grounds", ""))
+            stations = latest_stations()
+            with ThreadPoolExecutor(max_workers=MAX_FORECAST_THREADS) as pool:
+                forecasts = list(pool.map(lambda g: open_meteo_forecast(g["lat"], g["lon"]), grounds))
+            history, checked = reporting_history(stations, grounds, now)
+            result = compare(stations, grounds, now, q.get("activity", "sport"), forecasts, history, checked)
             return respond(200, result, max_age=60)
         return respond(404, {"error": "not found"})
     except NoStations as err:
