@@ -239,6 +239,7 @@ Base URL comes from the SAM output `ApiUrl`. It's set in the frontend as `NEXT_P
 `verdict.level` is one of `go | caution | wait | stay_in`:
 - `go`: now ≤ the activity's "go" limit (§8.5).
 - `caution`: now ≤ the "short or masked" limit; the text adds a better window if one is clean enough to "go".
+- For `go` and `caution`, if the air is expected to pass that level's limit within the next 6 hours, the text warns: "Go before 8 pm: after that it turns Poor." (or "…it gets worse." when the category stays the same). The warning replaces the "better window" hint.
 - `wait`: now is above the "short or masked" limit, but the best window isn't.
 - `stay_in`: even the best window is above the "short or masked" limit.
 

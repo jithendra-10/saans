@@ -3,7 +3,7 @@
 The running log of what's done, what's next and what's blocking us. Update it whenever something ships or a decision is made. Newest entries go first in the log.
 
 **Deadline:** Sun 20 Dec 2026. Team target 21:00 IST; the form closes at midnight IST.
-**Last updated:** Fri 18 Dec 2026, 18:30 IST
+**Last updated:** Fri 18 Dec 2026, 18:40 IST
 
 ---
 
@@ -13,7 +13,7 @@ The running log of what's done, what's next and what's blocking us. Update it wh
 |---|---|---|---|
 | M1 | Hourly collector, all of India | ✅ Live | 4,011 records and 573 stations per run, every hour at :45 IST |
 | M2 | `latest.json` snapshot | ✅ Live | Written by the collector every hour (about 570 stations) |
-| M3 | Estimate engine (IDW, NAQI, confidence, evidence) | ✅ Live | `backend/src/estimate.py`, 16 unit tests (22 backend tests in all) |
+| M3 | Estimate engine (IDW, NAQI, confidence, evidence) | ✅ Live | `backend/src/estimate.py`, 17 unit tests (23 backend tests in all) |
 | M4 | 24 h timeline | ✅ Live | Modelled hourly from each station's 24 h min/avg/max + winter daily pattern (PRD §8.5) |
 | M5 | Best window and activity verdict | ✅ Live | Cleanest 2 h daylight block in the next 24 h; verdict per activity |
 | M6 | HTTP API `/estimate`, `/stations` | ✅ Live | API Gateway HTTP API → Lambda; URL is the SAM output `ApiUrl` (not in git) |
@@ -90,6 +90,7 @@ The running log of what's done, what's next and what's blocking us. Update it wh
 ## Log
 
 ### Fri 18 Dec 2026 (backend API)
+- **18:40:** The verdict warns when the air is about to turn bad ("Go before 8 pm: after that it turns Poor."), looking 6 hours ahead. 23 backend tests.
 - **18:27:** Open-Meteo forecast live in `/estimate` (`forecast_source` field added). The response is about 1.6–2.8 s on a cold cell, cached 30 min. 22 backend tests.
 - **18:12:** `/estimate` and `/stations` live on API Gateway (Sydney). Checked against live data for all 6 demo places: CP high confidence (9 stations agree), Gurugram/Lucknow medium, out-of-range points 404. `/stations` returns about 550 stations; CORS open; cold start about 1.2 s.
 - **18:10:** Estimate engine (`estimate.py`) with 13 tests (19 backend tests in all); collector writes `latest.json`.

@@ -167,3 +167,18 @@ def test_falls_back_to_pattern_when_forecast_is_missing_or_implausible():
     assert estimate(central_delhi(), *CP, NOW, forecast=partial)["forecast_source"] == "winter-pattern"
     flat = {t: {"pm25": None, "pm10": None} for t in om_forecast(70, 11)}  # no values at all
     assert estimate(central_delhi(), *CP, NOW, forecast=flat)["forecast_source"] == "winter-pattern"
+
+
+def test_verdict_warns_when_air_turns_bad_soon():
+    hour = NOW.replace(minute=0)
+    rising = {hour + timedelta(hours=i): 150 + 40 * i for i in range(8)}  # 190 at +1 h, 230 at +2 h
+    v = verdict("walk", 150, None, NOW, rising)
+    assert v["level"] == "go" and "Go before 11 am: after that it turns Poor." in v["text"]
+    v = verdict("walk", 250, None, NOW, rising)  # 310 at +4 h
+    assert v["level"] == "caution" and "Go before 1 pm: after that it turns Very Poor." in v["text"]
+    v = verdict("sensitive", 120, None, NOW, {hour + timedelta(hours=i): 120 + 20 * i for i in range(8)})
+    assert v["level"] == "caution" and "Go before 11 am: after that it gets worse." in v["text"]  # 160: still Moderate
+    flat = {hour + timedelta(hours=i): 150 for i in range(8)}
+    assert "Go before" not in verdict("walk", 150, None, NOW, flat)["text"]
+    late = {hour + timedelta(hours=i): 150 + (200 if i > 6 else 0) for i in range(10)}  # beyond 6 h: no warning
+    assert "Go before" not in verdict("walk", 150, None, NOW, late)["text"]

@@ -216,17 +216,41 @@ def best_window(expected: dict[datetime, float], now_hour: datetime) -> tuple[da
     return best
 
 
+WARN_AHEAD_HOURS = 6
+
+
+def worsens(expected: dict[datetime, float], now_hour: datetime, limit: float) -> tuple[datetime, float] | None:
+    """The first hour in the next few hours whose expected AQI goes above `limit`, if any."""
+    for i in range(1, WARN_AHEAD_HOURS + 1):
+        t = now_hour + timedelta(hours=i)
+        if t in expected and expected[t] > limit:
+            return t, expected[t]
+    return None
+
+
 def verdict(activity: str, now_aqi: float, window: tuple[datetime, datetime, float] | None,
-            now: datetime) -> dict:
+            now: datetime, expected: dict[datetime, float] | None = None) -> dict:
     go_max, ok_max = ACTIVITIES[activity]
     cat = category(now_aqi)
     when = window_label(window[0], window[1], now) if window else ""
+    now_hour = now.replace(minute=0, second=0, microsecond=0)
+
+    def warning(limit: float) -> str:
+        turn = worsens(expected, now_hour, limit) if expected else None
+        if not turn:
+            return ""
+        later = category(turn[1])
+        if later == cat:  # the activity's limit sits inside the band (e.g. sensitive at 150)
+            return f" Go before {hour_label(turn[0])}: after that it gets worse."
+        return f" Go before {hour_label(turn[0])}: after that it turns {later}."
+
     if now_aqi <= go_max:
-        return {"activity": activity, "level": "go", "text": f"Good time to go out now. It's {cat}."}
+        return {"activity": activity, "level": "go", "text": f"Good time to go out now. It's {cat}.{warning(go_max)}"}
     if now_aqi <= ok_max:
-        better = f" Better between {when}." if window and window[2] <= go_max else ""
+        warn = warning(ok_max)
+        better = f" Better between {when}." if window and window[2] <= go_max and not warn else ""
         return {"activity": activity, "level": "caution",
-                "text": f"You can go now, but keep it short or wear a mask. It's {cat}.{better}"}
+                "text": f"You can go now, but keep it short or wear a mask. It's {cat}.{warn}{better}"}
     if window and window[2] <= ok_max:
         return {"activity": activity, "level": "wait",
                 "text": f"Wait until {when}. Right now it's {cat}."}
@@ -338,7 +362,7 @@ def estimate(stations: list[Station], lat: float, lon: float, now: datetime, act
             "aqi": round(window[2]), "category": category(window[2]),
             "confidence": "low" if level == "low" else "medium",
         },
-        "verdict": verdict(activity, now_aqi, window, now),
+        "verdict": verdict(activity, now_aqi, window, now, expected),
     }
 
 
