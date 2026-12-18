@@ -86,6 +86,9 @@ The running log of what's done, what's next and what's blocking us. Update it wh
 
 ## Log
 
+### Fri 18 Dec 2026 (frontend)
+- Frontend tasks 1–8 and 11–14 built against mock data on local branches `frontend/01-…` to `frontend/14-…` (stacked, one per task). Task 9 is a placeholder until the map library is chosen; Task 10 has `amplify.yml`, the Amplify console connection is still to do.
+
 ### Fri 18 Dec 2026
 - **16:45:** Wrote the PRD, architecture and workflows, and this progress log.
 - **16:37:** Personal data.gov.in key in use. The collector now covers all of India: 4,011 records and 573 stations in 5 calls. The default `CpcbStates` is now `ALL`.

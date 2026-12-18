@@ -13,7 +13,7 @@ export function ConfidenceBadge({ level, compact = false }: { level: Confidence;
   const s = STYLE[level];
   return (
     <span
-      className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-sm font-medium ${s.cls}`}
+      className={`inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full border px-2.5 py-0.5 text-sm font-medium ${s.cls}`}
     >
       <span aria-hidden className="flex items-end gap-0.5">
         {[1, 2, 3].map((i) => (
