@@ -5,7 +5,8 @@ import { ApiError, getCompare } from "@/lib/api";
 import { CAMPUS_GROUNDS, DEFAULT_GROUNDS, MAX_GROUNDS } from "@/lib/grounds";
 import { windowLabel } from "@/lib/format";
 import { MY_LOCATION, samePlace, type Place } from "@/lib/places";
-import type { Activity, CompareResponse, GroundOk, Recommendation } from "@/lib/types";
+import { ACTIVITY_LIMITS, fitFor } from "@/lib/activity";
+import type { Activity, ActivityLimits, CompareResponse, Fit, GroundOk, Recommendation } from "@/lib/types";
 import { ActivityPicker } from "./ActivityPicker";
 import { AirMap } from "./AirMap";
 import { AqiBadge } from "./AqiBadge";
@@ -195,6 +196,8 @@ export function PracticePlanner() {
           <div className={`grid gap-4 transition-opacity ${loading ? "opacity-60" : ""}`}>
             <RecommendationCard
               rec={shown.recommendation}
+              activity={shown.activity}
+              limits={shown.limits ?? ACTIVITY_LIMITS[shown.activity]}
               generatedAt={shown.generated_at}
               nameOf={nameOf}
               key={shown.generated_at + (shown.recommendation?.ground ?? "")}
@@ -213,6 +216,8 @@ export function PracticePlanner() {
             />
             <GroundStrip
               grounds={okGrounds}
+              activity={shown.activity}
+              limit={(shown.limits ?? ACTIVITY_LIMITS[shown.activity]).ok}
               recommendation={shown.recommendation}
               generatedAt={shown.generated_at}
               nameOf={nameOf}
@@ -244,13 +249,25 @@ export function PracticePlanner() {
   );
 }
 
+/** How the slot suits the chosen activity: calm colours, with a mark so colour is not the only signal. */
+const FIT_STYLE: Record<Fit, string> = {
+  go: "bg-aqi-satisfactory/25 text-ink ring-1 ring-aqi-satisfactory/60",
+  caution: "bg-clay-soft text-clay-ink ring-1 ring-clay/50",
+  stay_in: "bg-aqi-poor/20 text-ink ring-1 ring-aqi-poor/60",
+};
+const FIT_MARK: Record<Fit, string> = { go: "✓", caution: "!", stay_in: "✕" };
+
 /** The answer: one ground and one slot, in the display face, with the reasoning underneath. */
 function RecommendationCard({
   rec,
+  activity,
+  limits,
   generatedAt,
   nameOf,
 }: {
   rec: Recommendation | null;
+  activity: Activity;
+  limits: ActivityLimits;
   generatedAt: string;
   nameOf: (name: string) => string;
 }) {
@@ -263,6 +280,7 @@ function RecommendationCard({
     );
   }
   const when = windowLabel(rec.start, rec.end, lang, generatedAt);
+  const fit = rec.fit ?? fitFor(rec.aqi, limits);
   const cat = t.category[rec.category] ?? rec.category;
   return (
     <section
@@ -289,6 +307,17 @@ function RecommendationCard({
           {lang === "hi" ? t.recHindi(nameOf(rec.ground), when, cat, rec.aqi) : rec.text}
         </p>
         {rec.confidence === "low" && lang === "hi" && <p className="mt-2 text-sm text-muted">{t.guessNote}</p>}
+        <p
+          className={`mt-4 flex max-w-prose items-start gap-2.5 rounded-lg px-3 py-2.5 text-sm font-semibold leading-snug ${FIT_STYLE[fit]}`}
+        >
+          <span aria-hidden className="mt-0.5 shrink-0 text-base leading-none">
+            {FIT_MARK[fit]}
+          </span>
+          <span>
+            <span className="sr-only">{t.activity[activity][0]}: </span>
+            {t.fit[activity][fit]}
+          </span>
+        </p>
       </div>
     </section>
   );
