@@ -27,6 +27,7 @@ Saans compares the air at the places you can actually use over the next 24 hours
 **Honest by design**
 - Confidence is *high* only when several nearby stations reported in the last two hours and agree. It is *medium* when they disagree or are farther away, and *low* (shown as a hatched "guess") when the nearest usable reading is far or old.
 - When the CPCB feed has an outage, the app keeps the last good reading for each station (up to 48 hours) and says how old it is, instead of failing.
+- **Replay a recorded hour.** Chips in the header (or `?replay=2026-12-18T17:00`) show the whole app as it answered at an hour with the full feed, rebuilt from our own hourly snapshots. A "Recorded" banner says so, and that the forecast for the hours after it comes from today's copy of the model, so it includes hindsight.
 - English and Hindi (हिंदी) throughout. Installable as an app on Android and iOS (PWA).
 
 ## Architecture
@@ -42,7 +43,7 @@ Everything runs in one AWS SAM stack in `ap-southeast-2` (Sydney). It is pay-per
 | C | Raw snapshots and `latest.json` go to S3, and one item per station-hour goes to DynamoDB. That builds our own history, because CPCB only publishes the current hour | Amazon S3, Amazon DynamoDB |
 | 1 | The browser loads the Next.js app | AWS Amplify Hosting |
 | 2 | Map tiles load through a browser key that can only read tiles and only works from our pages | Amazon Location Service |
-| 3–4 | The app calls `GET /estimate`, `GET /compare` or `GET /stations` | Amazon API Gateway (HTTP API), AWS Lambda |
+| 3–4 | The app calls `GET /estimate`, `GET /compare` or `GET /stations` (each takes `?at=` to replay a recorded hour listed by `GET /replays`) | Amazon API Gateway (HTTP API), AWS Lambda |
 | 5 | The API function reads `latest.json` and each nearby station's last 24 hours | Amazon S3, Amazon DynamoDB |
 | 6 | It shapes the next 24 hours with the Open-Meteo air-quality forecast (cached 30 minutes) | public API |
 | — | Logs from both functions | Amazon CloudWatch |
@@ -54,6 +55,8 @@ Everything runs in one AWS SAM stack in `ap-southeast-2` (Sydney). It is pay-per
 4. Pick the best window for the activity, and attach a confidence level with a plain-language reason.
 
 `/compare` runs this for every ground, adds each station's reporting history from DynamoDB, and recommends one ground and slot.
+
+**Replay** (`?at=`): instead of `latest.json`, the API merges the last two raw snapshots saved before that hour (the same way the collector builds `latest.json`), reads reporting history only up to that hour, and asks Open-Meteo for that day. Only the hours listed in `REPLAYS` (`backend/src/api.py`) are accepted.
 
 ## Repository
 

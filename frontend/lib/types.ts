@@ -8,13 +8,7 @@ export type Activity = "walk" | "sport" | "children" | "sensitive";
 
 export type Confidence = "high" | "medium" | "low";
 
-export type AqiCategory =
-  | "Good"
-  | "Satisfactory"
-  | "Moderate"
-  | "Poor"
-  | "Very Poor"
-  | "Severe";
+export type AqiCategory = "Good" | "Satisfactory" | "Moderate" | "Poor" | "Very Poor" | "Severe";
 
 export type VerdictLevel = "go" | "caution" | "wait" | "stay_in";
 
@@ -179,3 +173,9 @@ export interface StationReading {
 }
 
 export type StationsResponse = StationReading[];
+
+/** GET /replays: a recorded hour with a full CPCB feed that the app can replay. */
+export interface Replay {
+  id: string; // "2026-12-18T17:00" (IST), passed back as ?at=
+  label: string; // "Fri 18 Dec, 5 pm"
+}
