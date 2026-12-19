@@ -16,8 +16,7 @@ import { GroundStrip } from "./GroundStrip";
 import { useLang } from "./LangProvider";
 
 type Result =
-  | { key: string; data: CompareResponse; error?: undefined }
-  | { key: string; data?: undefined; error: ApiError };
+  { key: string; data: CompareResponse; error?: undefined } | { key: string; data?: undefined; error: ApiError };
 
 function placeKey(p: Place): string {
   return `${p.lat.toFixed(4)},${p.lon.toFixed(4)}`;
@@ -52,7 +51,10 @@ export function PracticePlanner() {
       })
       .catch((e: unknown) => {
         if (ctrl.signal.aborted) return;
-        setResult({ key, error: e instanceof ApiError ? e : new ApiError("server", "Something went wrong.") });
+        setResult({
+          key,
+          error: e instanceof ApiError ? e : new ApiError("server", "Something went wrong."),
+        });
       });
     return () => ctrl.abort();
   }, [selected, activity, key, enough]);
@@ -101,52 +103,64 @@ export function PracticePlanner() {
   const shown = !enough || error ? null : loading ? lastGood : (result?.data ?? null);
   const okGrounds = (shown?.grounds ?? []).filter((g): g is GroundOk => g.error === null);
 
+  const card = (g: (typeof okGrounds)[number] | NonNullable<typeof shown>["grounds"][number]) => (
+    <GroundCard
+      key={g.name + g.lat}
+      ground={g}
+      recommended={shown?.recommendation?.ground === g.name}
+      generatedAt={shown?.generated_at ?? ""}
+      nameOf={nameOf}
+    />
+  );
+
   return (
-    <div className="grid gap-5">
-      <div>
-        <h2 className="text-xl font-bold leading-tight">{t.planTitle}</h2>
-        <p className="mt-1 max-w-prose leading-relaxed text-muted">{t.planLead}</p>
+    <div className="grid gap-5 lg:grid-cols-[minmax(0,22rem)_minmax(0,1fr)] lg:items-start lg:gap-8">
+      <div className="grid gap-5 lg:sticky lg:top-6 [@media(max-height:760px)]:static">
+        <div>
+          <h2 className="text-xl font-bold leading-tight">{t.planTitle}</h2>
+          <p className="mt-1 max-w-prose leading-relaxed text-muted">{t.planLead}</p>
+        </div>
+
+        <fieldset>
+          <legend className="mb-2 text-sm font-semibold">{t.groundsLegend(selected.length, MAX_GROUNDS)}</legend>
+          <div className="flex flex-wrap gap-2">
+            {options.map((p) => {
+              const on = selected.some((s) => samePlace(s, p));
+              const full = !on && selected.length >= MAX_GROUNDS;
+              return (
+                <label
+                  key={placeKey(p)}
+                  className={`flex min-h-11 cursor-pointer items-center gap-2 rounded-full border px-3.5 py-2 text-sm font-medium transition-colors has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-brand ${
+                    on ? "border-brand bg-brand-soft text-ink" : "border-line bg-surface hover:border-muted"
+                  } ${full ? "cursor-not-allowed opacity-50" : ""}`}
+                >
+                  <input
+                    type="checkbox"
+                    checked={on}
+                    disabled={full}
+                    onChange={() => toggle(p)}
+                    className="size-4 accent-brand"
+                  />
+                  {placeLabel(p, t.whereIAm)}
+                </label>
+              );
+            })}
+            <button
+              type="button"
+              onClick={addWhereIAm}
+              disabled={locating}
+              className="min-h-11 rounded-full border border-dashed border-brand px-3.5 py-2 text-sm font-semibold text-brand hover:bg-brand-soft focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand disabled:opacity-60"
+            >
+              {locating ? t.findingYou : `+ ${t.addWhereIAm}`}
+            </button>
+          </div>
+          {geoError && <p className="mt-2 text-sm text-muted">{geoError}</p>}
+        </fieldset>
+
+        <ActivityPicker value={activity} onChange={setActivity} />
       </div>
 
-      <fieldset>
-        <legend className="mb-2 text-sm font-semibold">{t.groundsLegend(selected.length, MAX_GROUNDS)}</legend>
-        <div className="flex flex-wrap gap-2">
-          {options.map((p) => {
-            const on = selected.some((s) => samePlace(s, p));
-            const full = !on && selected.length >= MAX_GROUNDS;
-            return (
-              <label
-                key={placeKey(p)}
-                className={`flex min-h-11 cursor-pointer items-center gap-2 rounded-full border px-3.5 py-2 text-sm font-medium transition-colors has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-brand ${
-                  on ? "border-brand bg-brand-soft text-ink" : "border-line bg-surface hover:border-muted"
-                } ${full ? "cursor-not-allowed opacity-50" : ""}`}
-              >
-                <input
-                  type="checkbox"
-                  checked={on}
-                  disabled={full}
-                  onChange={() => toggle(p)}
-                  className="size-4 accent-brand"
-                />
-                {placeLabel(p, t.whereIAm)}
-              </label>
-            );
-          })}
-          <button
-            type="button"
-            onClick={addWhereIAm}
-            disabled={locating}
-            className="min-h-11 rounded-full border border-dashed border-brand px-3.5 py-2 text-sm font-semibold text-brand hover:bg-brand-soft focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand disabled:opacity-60"
-          >
-            {locating ? t.findingYou : `+ ${t.addWhereIAm}`}
-          </button>
-        </div>
-        {geoError && <p className="mt-2 text-sm text-muted">{geoError}</p>}
-      </fieldset>
-
-      <ActivityPicker value={activity} onChange={setActivity} />
-
-      <div aria-busy={loading} aria-live="polite" className="grid gap-4">
+      <div aria-busy={loading} aria-live="polite" className="grid min-w-0 gap-4">
         {!enough && <p className="rounded-xl bg-surface p-4 text-muted ring-1 ring-line">{t.pickTwoGrounds}</p>}
         {error && <ErrorState error={error} onRetry={() => setAttempt((n) => n + 1)} />}
         {enough && !error && !shown && (
@@ -180,15 +194,14 @@ export function PracticePlanner() {
               <h3 id="cards-heading" className="font-semibold">
                 {t.cardsTitle}
               </h3>
-              <div className="grid items-start gap-3 sm:grid-cols-2">
-                {shown.grounds.map((g) => (
-                  <GroundCard
-                    key={g.name + g.lat}
-                    ground={g}
-                    recommended={shown.recommendation?.ground === g.name}
-                    generatedAt={shown.generated_at}
-                    nameOf={nameOf}
-                  />
+              {/* Two independent columns (not grid rows), so opening one card's station list never
+                  leaves a gap beside or below the cards next to it. */}
+              <div className="flex flex-col gap-3 sm:hidden">{shown.grounds.map(card)}</div>
+              <div className="hidden items-start gap-3 sm:grid sm:grid-cols-2">
+                {[0, 1].map((col) => (
+                  <div key={col} className="flex flex-col gap-3">
+                    {shown.grounds.filter((_, i) => i % 2 === col).map(card)}
+                  </div>
                 ))}
               </div>
             </section>
