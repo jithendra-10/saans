@@ -84,10 +84,13 @@ const en = {
     "Our estimate blends these stations. Closer and fresher stations count for more; old or stuck ones count for less.",
   reported: "Reported",
   countedFor: (pct: number) => `Counted for ${pct}%`,
-  flag: { stale: "Old data", stuck: "Stuck sensor", far: "Far away", patchy: "Reports on and off" } as Record<
-    string,
-    string
-  >,
+  flag: {
+    stale: "Old data",
+    stuck: "Stuck sensor",
+    far: "Far away",
+    patchy: "Reports on and off",
+    openaq: "Via OpenAQ",
+  } as Record<string, string>,
   unitsNote: "PM2.5 and PM10 are CPCB's AQI sub-indices (24-hour average), not µg/m³.",
   evidence: "Evidence",
   noEvidence: "No station details came with this estimate.",
@@ -104,7 +107,9 @@ const en = {
   mapLegendOld: "Faded: reading more than 2 hours old",
   stationPopup: (aqi: number, cat: string) => `AQI ${aqi} · ${cat}`,
   stationReported: (clock: string, age: string) => `Reported ${clock} (${age})`,
-  netStatus: (fresh: number, total: number) => `${fresh} of ${total} stations reported in the last hour`,
+  viaOpenAq: "Via OpenAQ: the data.gov.in feed is behind for this station",
+  netStatus: (fresh: number, total: number, via: number) =>
+    `${fresh} of ${total} stations reported in the last 2 hours` + (via ? ` (${via} via OpenAQ)` : ""),
   netUpdated: (clock: string) => `newest reading ${clock}`,
   netLoading: "Checking the station network…",
   netLow: "The CPCB feed is thin right now, so more answers are guesses.",
@@ -221,7 +226,7 @@ const en = {
   aboutData: "About the data",
   aboutBefore: "Readings come from the Central Pollution Control Board (CPCB) real-time air-quality feed, published on",
   aboutAfter:
-    "under the Government Open Data License – India. Saans estimates air quality for your spot by blending nearby stations by distance and freshness. The headline number is an estimated AQI based on PM2.5 and PM10 only, using India's National AQI scale; the official AQI uses at least three pollutants. The hourly forecast comes from Open-Meteo (CAMS data, CC BY 4.0).",
+    "under the Government Open Data License – India. Saans estimates air quality for your spot by blending nearby stations by distance and freshness. The headline number is an estimated AQI based on PM2.5 and PM10 only, using India's National AQI scale; the official AQI uses at least three pollutants. The hourly forecast comes from Open-Meteo (CAMS data, CC BY 4.0). When the data.gov.in feed is behind, a station's reading comes from OpenAQ (openaq.org, CC BY 4.0) and is marked “Via OpenAQ”.",
   notMedical: "Not medical advice.",
   notMedicalBody:
     "Saans gives general guidance based on India's official AQI categories. If you or someone you care for has a health condition, follow your doctor's advice.",
@@ -310,7 +315,7 @@ const hi: Dict = {
   evidenceIntro: "हमारा अनुमान इन स्टेशनों को मिलाकर बनता है। पास के और ताज़ा स्टेशन ज़्यादा गिने जाते हैं; पुराने या अटके हुए कम।",
   reported: "रिपोर्ट",
   countedFor: (pct) => `${pct}% गिना गया`,
-  flag: { stale: "पुराना डेटा", stuck: "अटका सेंसर", far: "दूर", patchy: "रुक-रुक कर रिपोर्ट" },
+  flag: { stale: "पुराना डेटा", stuck: "अटका सेंसर", far: "दूर", patchy: "रुक-रुक कर रिपोर्ट", openaq: "OpenAQ से" },
   unitsNote: "PM2.5 और PM10, CPCB के AQI सब-इंडेक्स हैं (24 घंटे का औसत), µg/m³ नहीं।",
   evidence: "सबूत",
   noEvidence: "इस अनुमान के साथ स्टेशनों की जानकारी नहीं आई।",
@@ -326,7 +331,9 @@ const hi: Dict = {
   mapLegendOld: "हल्का: 2 घंटे से पुरानी रीडिंग",
   stationPopup: (aqi: number, cat: string) => `AQI ${aqi} · ${cat}`,
   stationReported: (clock: string, age: string) => `रीडिंग ${clock} (${age})`,
-  netStatus: (fresh: number, total: number) => `पिछले घंटे ${total} में से ${fresh} स्टेशनों की रीडिंग आई`,
+  viaOpenAq: "OpenAQ से: इस स्टेशन के लिए data.gov.in फ़ीड पीछे है",
+  netStatus: (fresh: number, total: number, via: number) =>
+    `पिछले 2 घंटों में ${total} में से ${fresh} स्टेशनों की रीडिंग आई` + (via ? ` (${via} OpenAQ से)` : ""),
   netUpdated: (clock: string) => `सबसे नई रीडिंग ${clock}`,
   netLoading: "स्टेशनों की जाँच हो रही है…",
   netLow: "अभी CPCB से कम रीडिंग आ रही हैं, इसलिए ज़्यादा जवाब अंदाज़े हैं।",
@@ -438,7 +445,7 @@ const hi: Dict = {
   aboutData: "डेटा के बारे में",
   aboutBefore: "रीडिंग केंद्रीय प्रदूषण नियंत्रण बोर्ड (CPCB) की रियल-टाइम एयर-क्वालिटी फ़ीड से आती हैं, जो",
   aboutAfter:
-    "पर Government Open Data License – India के तहत प्रकाशित है। साँस आस-पास के स्टेशनों को दूरी और ताज़गी के हिसाब से मिलाकर आपकी जगह का अनुमान लगाता है। मुख्य संख्या सिर्फ़ PM2.5 और PM10 पर आधारित अनुमानित AQI है (भारत का राष्ट्रीय AQI पैमाना); आधिकारिक AQI में कम से कम तीन प्रदूषक होते हैं। घंटेवार पूर्वानुमान Open-Meteo से आता है (CAMS डेटा, CC BY 4.0)।",
+    "पर Government Open Data License – India के तहत प्रकाशित है। साँस आस-पास के स्टेशनों को दूरी और ताज़गी के हिसाब से मिलाकर आपकी जगह का अनुमान लगाता है। मुख्य संख्या सिर्फ़ PM2.5 और PM10 पर आधारित अनुमानित AQI है (भारत का राष्ट्रीय AQI पैमाना); आधिकारिक AQI में कम से कम तीन प्रदूषक होते हैं। घंटेवार पूर्वानुमान Open-Meteo से आता है (CAMS डेटा, CC BY 4.0)। जब data.gov.in फ़ीड पीछे हो, तब स्टेशन की रीडिंग OpenAQ (openaq.org, CC BY 4.0) से आती है और उस पर “OpenAQ से” लिखा होता है।",
   notMedical: "यह डॉक्टरी सलाह नहीं है।",
   notMedicalBody:
     "साँस भारत की आधिकारिक AQI श्रेणियों के आधार पर आम सलाह देता है। अगर आपको या आपके किसी अपने को कोई बीमारी है, तो डॉक्टर की सलाह मानें।",

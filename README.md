@@ -25,7 +25,7 @@ Saans compares the air at the places you can actually use over the next 24 hours
 - A 24-hour daylight grid compares every ground hour by hour. A colour key under it explains India's National AQI bands and what each band means for health. On phones the grid turns sideways and shows the AQI number in every square.
 - One card per ground lists the stations behind its answer: distance, AQI, **when each station last reported**, and how often it reported in the last 24 hours. Stuck or patchy stations are flagged.
 - A map shows each ground and the stations it relies on. A dashed line marks a ground whose nearest reading is far away or old, and readings older than 2 hours are drawn faded. Tap a station to see its AQI, PM2.5/PM10 and when it last reported; tap anywhere else to add that spot as a ground.
-- The header shows how many stations reported in the last hour, so a thin CPCB feed is visible before you read any answer.
+- The header shows how many stations reported in the last 2 hours (and how many of those came via OpenAQ), so a thin CPCB feed is visible before you read any answer.
 
 **Check one spot** (anyone)
 - Use your location, tap the map, or pick a place.
@@ -34,6 +34,7 @@ Saans compares the air at the places you can actually use over the next 24 hours
 **Honest by design**
 - Confidence is *high* only when several nearby stations reported in the last two hours and agree. It is *medium* when they disagree or are farther away, and *low* (shown as a hatched "guess") when the nearest usable reading is far or old.
 - When the CPCB feed has an outage, the app keeps the last good reading for each station (up to 48 hours) and says how old it is, instead of failing.
+- When data.gov.in is behind for a station (its reading is over 2 hours old), the collector takes a newer reading for it from [OpenAQ](https://openaq.org), which republishes CPCB's monitors. Those readings say "Via OpenAQ". At the first run (Sat 19 Dec, 1 pm) this took the fresh stations from 8 to about 410.
 - **Replay a recorded hour.** Chips in the header (or `?replay=2026-12-18T17:00`) show the whole app as it answered at an hour with the full feed, rebuilt from our own hourly snapshots. A "Recorded" banner says so, and that the forecast for the hours after it comes from today's copy of the model, so it includes hindsight.
 - English and Hindi (हिंदी) throughout. Installable as an app on Android and iOS (PWA).
 
@@ -47,6 +48,7 @@ Everything runs in one AWS SAM stack in `ap-southeast-2` (Sydney). It is pay-per
 |---|---|---|---|
 | A | A schedule fires every hour at :45 IST | Amazon EventBridge Scheduler | [`template.yaml`](backend/template.yaml) |
 | B | The collector fetches the latest CPCB readings for all of India (~570 stations) | AWS Lambda (Python 3.12, arm64) | [`collector.py`](backend/src/collector.py), [`cpcb.py`](backend/src/cpcb.py) |
+| B2 | Stations the CPCB feed is behind on are filled from OpenAQ's reference monitors (hourly PM2.5/PM10, converted to sub-indices; our own 24 h of them kept in S3) | AWS Lambda, Amazon S3, public API | [`openaq.py`](backend/src/openaq.py) |
 | C | Raw snapshots and `latest.json` go to S3, and one item per station-hour goes to DynamoDB. That builds our own history, because CPCB only publishes the current hour | Amazon S3, Amazon DynamoDB | [`collector.py`](backend/src/collector.py) |
 | 1 | The browser loads the Next.js app | AWS Amplify Hosting | [`frontend/`](frontend), [`amplify.yml`](amplify.yml) |
 | 2 | Map tiles load through a browser key that can only read tiles and only works from our pages | Amazon Location Service | [`AirMap.tsx`](frontend/components/AirMap.tsx), [`template.yaml`](backend/template.yaml) |
@@ -72,7 +74,8 @@ AWS open source: [AWS SAM](https://github.com/aws/aws-sam-cli) builds and deploy
 | Part | State |
 |---|---|
 | Hourly collector, history in S3 and DynamoDB | Live since 18 Dec 2026, 16:45 IST |
-| API (`/estimate`, `/compare`, `/stations`, `/replays`) | Live. 37 backend tests (`backend/tests`) |
+| API (`/estimate`, `/compare`, `/stations`, `/replays`) | Live. 47 backend tests (`backend/tests`) |
+| OpenAQ fallback for stations the CPCB feed is behind on | Live since 19 Dec 2026, 13:00 IST |
 | Web app, English and Hindi, installable (PWA) | Live on Amplify Hosting. Checked at phone (360 px) and laptop (1280 px) widths |
 | Replay of recorded hours | Live for two hours (Fri 18 Dec, 5 pm and 9 pm) |
 | Alerts (SMS, email, push) | **Not built** |
@@ -85,7 +88,8 @@ AWS open source: [AWS SAM](https://github.com/aws/aws-sam-cli) builds and deploy
 - **The hours ahead are a forecast** (Open-Meteo, from CAMS), scaled to what nearby stations measure now. Without it, the app falls back to a typical winter day's shape and lowers its confidence.
 - **A replay has hindsight** in the hours after the replayed time: the forecast comes from today's copy of the model. The banner says so.
 - **The activity advice is general**, from CPCB's health advice per AQI band, not medical advice.
-- **When the CPCB feed goes thin** (it did from 22:00 IST on 18 Dec), answers fall back to older readings and are marked as guesses, and the header shows how many stations reported in the last hour.
+- **OpenAQ readings are hourly values**, while CPCB's are 24-hour averages. Until about a day of OpenAQ hours is stored for a station, its number is closer to "this hour" than to a 24-hour average, so the app anchors the forecast at the current hour for it.
+- **When the CPCB feed goes thin** (it did from 22:00 IST on 18 Dec), answers fall back to older readings and are marked as guesses, and the header shows how many stations reported in the last 2 hours.
 
 ## Privacy
 
@@ -98,6 +102,7 @@ backend/
   template.yaml      every AWS resource (SAM): S3, DynamoDB, 2 Lambdas, schedule, HTTP API, Location key
   src/collector.py   hourly CPCB fetch → S3 + DynamoDB (keeps stations a partial run missed)
   src/cpcb.py        CPCB API client and parsing
+  src/openaq.py      OpenAQ fallback for stations the CPCB feed is behind on
   src/estimate.py    estimate engine: AQI, confidence, evidence, timeline, best window
   src/compare.py     compare grounds and station reporting history
   src/api.py         HTTP routes
@@ -128,7 +133,7 @@ python -m pytest tests -q
 sam build
 sam deploy --guided --parameter-overrides CpcbApiKey=<your key>
 ```
-`CpcbStates=ALL` (the default) collects all of India; pass for example `CpcbStates=Delhi` to narrow it. `MapReferers` sets which sites may use the map key. The stack outputs `ApiUrl` and `MapKeyName`; get the key's value with `aws location describe-key --key-name <MapKeyName>`.
+Add `OpenAqApiKey=<your key>` (free at [openaq.org](https://openaq.org)) to turn on the OpenAQ fallback; without it the collector uses data.gov.in only. `CpcbStates=ALL` (the default) collects all of India; pass for example `CpcbStates=Delhi` to narrow it. `MapReferers` sets which sites may use the map key. The stack outputs `ApiUrl` and `MapKeyName`; get the key's value with `aws location describe-key --key-name <MapKeyName>`.
 
 **Frontend**
 ```bash
@@ -147,6 +152,7 @@ Never commit the data.gov.in key, the map key, API URLs or account IDs.
 ## Data and credits
 
 - Air-quality readings: Central Pollution Control Board (CPCB), via [data.gov.in](https://data.gov.in), under the Government Open Data License – India.
+- Readings for stations the data.gov.in feed is behind on: [OpenAQ](https://openaq.org) (CC BY 4.0), which republishes CPCB's monitors.
 - Air-quality forecast: [Open-Meteo](https://open-meteo.com/) Air Quality API (CC BY 4.0), based on CAMS data from the Copernicus Atmosphere Monitoring Service (ECMWF).
 - AQI bands and health meanings: CPCB National Air Quality Index.
 - Map tiles: [Amazon Location Service](https://aws.amazon.com/location/) (© AWS, HERE).

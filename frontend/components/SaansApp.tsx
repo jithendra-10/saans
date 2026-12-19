@@ -117,14 +117,14 @@ function NetworkStatus() {
   const stations = useStations();
   if (stations === null) return <p className="text-xs text-surface/70">{t.netLoading}</p>;
   if (stations.length === 0) return null;
-  const { total, fresh, newest } = networkStatus(stations);
+  const { total, fresh, viaOpenAq, newest } = networkStatus(stations);
   const thin = fresh < total / 2;
   return (
     <div className="text-xs text-surface/80 lg:text-right" role="status">
       <p className="flex items-center gap-2 lg:justify-end">
         <span aria-hidden className={`size-2 shrink-0 rounded-full ${thin ? "bg-clay" : "bg-aqi-satisfactory"}`} />
         <span className="tabular-nums">
-          {t.netStatus(fresh, total)}
+          {t.netStatus(fresh, total, viaOpenAq)}
           {newest && ` · ${t.netUpdated(clockLabel(newest, lang))}`}
         </span>
       </p>

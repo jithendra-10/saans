@@ -86,6 +86,7 @@ export function GroundCard({
         <ul className={`mt-1 grid gap-2 ${wide ? "md:grid-cols-2" : ""}`}>
           {ground.stations.map((s) => {
             const weak = s.flags.some((f) => WEAK_FLAGS.has(f));
+            const chips = s.source === "openaq" ? [...s.flags, "openaq"] : s.flags;
             return (
               <li key={s.station} className="rounded-xl border border-line p-3 text-sm">
                 <div className="flex flex-wrap items-baseline justify-between gap-x-3">
@@ -98,9 +99,9 @@ export function GroundCard({
                 <p className="text-muted">
                   {s.reported_hours === null ? t.noHistoryYet : t.reportedOf(s.reported_hours, s.checked_hours)}
                 </p>
-                {s.flags.length > 0 && (
+                {chips.length > 0 && (
                   <ul className="mt-2 flex flex-wrap gap-1.5">
-                    {s.flags.map((f) => (
+                    {chips.map((f) => (
                       <li
                         key={f}
                         className="rounded-full bg-canvas px-2 py-0.5 text-xs font-medium text-ink ring-1 ring-line"

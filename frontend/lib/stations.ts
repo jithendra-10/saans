@@ -25,12 +25,22 @@ export function useStations(): StationsResponse | null {
 }
 
 /** How fresh the network is: how many stations reported in the last hour, and the newest reading. */
-export function networkStatus(stations: StationsResponse): { total: number; fresh: number; newest: string | null } {
+export function networkStatus(stations: StationsResponse): {
+  total: number;
+  fresh: number;
+  viaOpenAq: number;
+  newest: string | null;
+} {
   let newest: string | null = null;
   let fresh = 0;
+  let viaOpenAq = 0;
   for (const s of stations) {
-    if (s.age_hours <= 1) fresh += 1;
+    // Up to 2 hours old counts as fresh, the same rule the confidence levels use.
+    if (s.age_hours <= 2) {
+      fresh += 1;
+      if (s.source === "openaq") viaOpenAq += 1;
+    }
     if (!newest || s.observed_at > newest) newest = s.observed_at;
   }
-  return { total: stations.length, fresh, newest };
+  return { total: stations.length, fresh, viaOpenAq, newest };
 }

@@ -31,13 +31,12 @@ export function EvidencePanel({ evidence }: { evidence: EvidenceStation[] }) {
       </summary>
 
       <div className="border-t border-line px-4 pb-4 pt-2">
-        <p className="mb-3 text-sm text-muted">
-          {t.evidenceIntro}
-        </p>
+        <p className="mb-3 text-sm text-muted">{t.evidenceIntro}</p>
         <ul className="grid gap-3">
           {sorted.map((s) => {
             const stale = isStale(s);
             const share = Math.round(s.weight * 100);
+            const chips = s.source === "openaq" ? [...s.flags, "openaq"] : s.flags;
             return (
               <li key={s.station} className="rounded-xl border border-line p-3">
                 <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
@@ -52,15 +51,11 @@ export function EvidencePanel({ evidence }: { evidence: EvidenceStation[] }) {
                   </div>
                   <div>
                     <dt className="text-xs text-muted">PM2.5</dt>
-                    <dd className={`tabular-nums ${stale ? "text-slate-400" : "font-medium"}`}>
-                      {pmLabel(s.pm25)}
-                    </dd>
+                    <dd className={`tabular-nums ${stale ? "text-slate-400" : "font-medium"}`}>{pmLabel(s.pm25)}</dd>
                   </div>
                   <div>
                     <dt className="text-xs text-muted">PM10</dt>
-                    <dd className={`tabular-nums ${stale ? "text-slate-400" : "font-medium"}`}>
-                      {pmLabel(s.pm10)}
-                    </dd>
+                    <dd className={`tabular-nums ${stale ? "text-slate-400" : "font-medium"}`}>{pmLabel(s.pm10)}</dd>
                   </div>
                 </dl>
 
@@ -78,13 +73,10 @@ export function EvidencePanel({ evidence }: { evidence: EvidenceStation[] }) {
                   </span>
                 </div>
 
-                {s.flags.length > 0 && (
+                {chips.length > 0 && (
                   <ul className="mt-2 flex flex-wrap gap-1.5">
-                    {s.flags.map((f) => (
-                      <li
-                        key={f}
-                        className="rounded-full bg-slate-100 px-2 py-0.5 text-xs font-medium text-slate-700"
-                      >
+                    {chips.map((f) => (
+                      <li key={f} className="rounded-full bg-slate-100 px-2 py-0.5 text-xs font-medium text-slate-700">
                         {t.flag[f] ?? f}
                       </li>
                     ))}

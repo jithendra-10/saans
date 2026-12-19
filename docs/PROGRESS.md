@@ -156,3 +156,11 @@ The running log of what's done, what's next and what's blocking us. Update it wh
 - The recommendation now says how the slot suits the group (fine; keep it short and easy; stay indoors) from CPCB's health advice per AQI band, and the 24-hour grid fades the hours too polluted for that group (at the 9 pm replay: 2 hours for a walk, 27 for sensitive people). English and Hindi.
 - Replayed answers are cached for 10 minutes instead of a day, and the app falls back to its own copy of the limits if an older cached answer lacks them.
 - README: a "Try it in two minutes" walkthrough, the replay link at the top, a "Where" column in the AWS table, "What is built, and what is not", "Known limits", "Privacy" and a documents table. Team and coding-assistant notes (`dundi.md`, `rules.md`, `CLAUDE.md`, `AGENTS.md`, the PR template) are no longer tracked.
+
+### 19 Dec, early afternoon: OpenAQ fills the gaps in the CPCB feed
+- The data.gov.in feed was still thin (8 of 543 stations fresh at about 1 pm), while OpenAQ, which republishes CPCB's monitors, had 100+ fresh ones.
+- The collector now also fetches OpenAQ's recent PM2.5/PM10 for India's reference monitors (14 calls, about 17 s), converts them to sub-indices, keeps our own 24 hours of them per station (`openaq/hours.json` in S3) and uses an OpenAQ reading only where the station's CPCB reading is over 2 hours old. A fresh CPCB reading always wins. Monitors we don't have are added.
+- OpenAQ values are hourly, not 24-hour averages, so until a station has about a day of them the estimate anchors the forecast at the current hour (otherwise JNU read 81 instead of the measured ~197).
+- First live run (13:00 IST): 26 station-hours from data.gov.in, 402 stations filled from OpenAQ; fresh stations 8 → 412; JNU and IIT Delhi back to high confidence. Replays still read only the CPCB snapshots. The key is a SAM parameter (`OpenAqApiKey`, NoEcho). Tests: 47 passed.
+- App: readings from OpenAQ say "Via OpenAQ" on ground cards, in the evidence list and on the map; OpenAQ is credited in the footer and README.
+- Header: counts stations that reported in the last 2 hours (the same rule as the confidence levels) and says how many came via OpenAQ, e.g. "412 of 571 stations reported in the last 2 hours (386 via OpenAQ)". It counted only the last hour before, which OpenAQ's hourly readings miss by minutes.
