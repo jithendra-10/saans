@@ -29,7 +29,7 @@ The running log of what's done, what's next and what's blocking us. Update it wh
 
 **History collected so far:** since Fri 18 Dec 15:00 IST (3 snapshots in S3 by 16:45). One more station-hour set arrives every hour.
 
-## Frontend tasks (Dundi, see `dundi.md` §3)
+## Frontend tasks (Dundi)
 
 - [x] 1. Scaffold `frontend/` (Next.js, TS, Tailwind, fonts, AQI colour tokens)
 - [x] 2. Types + mock data + API client
@@ -150,3 +150,9 @@ The running log of what's done, what's next and what's blocking us. Update it wh
 - Backend: every route takes `?at=` for a listed recorded hour (`GET /replays`): Fri 18 Dec 5 pm and 9 pm, both with ~545 fresh stations. Answers are rebuilt from our own raw S3 snapshots and DynamoDB history up to that hour. Tests: 35 passed.
 - Frontend: header chips switch between Live and the recorded hours (bolder when the live feed is thin); a "Recorded" banner explains what a replay shows, including that later forecast hours carry hindsight; "Back to live". The hour is in the address, so a replay link can be shared.
 - At Fri 5 pm the brief's hard case shows clearly: JNU and IIT Delhi are well measured (5 stations within 2–5 km), while IIT Roorkee is a low-confidence guess from a station 44 km away.
+
+### 19 Dec, midday: "Who is going out?" now changes the answer
+- Bug: in Plan practice the four choices gave the same screen. The slot is the cleanest two hours whatever the activity, and the activity only added a sentence when even that slot was too polluted.
+- The recommendation now says how the slot suits the group (fine; keep it short and easy; stay indoors) from CPCB's health advice per AQI band, and the 24-hour grid fades the hours too polluted for that group (at the 9 pm replay: 2 hours for a walk, 27 for sensitive people). English and Hindi.
+- Replayed answers are cached for 10 minutes instead of a day, and the app falls back to its own copy of the limits if an older cached answer lacks them.
+- README: a "Try it in two minutes" walkthrough, the replay link at the top, a "Where" column in the AWS table, "What is built, and what is not", "Known limits", "Privacy" and a documents table. Team and coding-assistant notes (`dundi.md`, `rules.md`, `CLAUDE.md`, `AGENTS.md`, the PR template) are no longer tracked.

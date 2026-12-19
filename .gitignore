@@ -14,3 +14,10 @@ Thumbs.db
 .vscode/
 .idea/
 .claude/launch.json
+
+# Team and coding-assistant notes: kept locally, not part of the submission
+dundi.md
+rules.md
+CLAUDE.md
+AGENTS.md
+.github/pull_request_template.md
