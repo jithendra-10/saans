@@ -3,7 +3,7 @@
 import { useEffect, useRef } from "react";
 import { aqiStyle } from "@/lib/aqi";
 import { aqiLabel, clockLabel, hourOf } from "@/lib/format";
-import type { BestWindow, GroundOk, HourAhead, IsoTime, Recommendation } from "@/lib/types";
+import type { Activity, BestWindow, GroundOk, HourAhead, IsoTime, Recommendation } from "@/lib/types";
 import { AqiScale } from "./AqiScale";
 import { useLang } from "./LangProvider";
 
@@ -24,16 +24,22 @@ function inWindow(hour: IsoTime, win: Pick<BestWindow, "start" | "end"> | null):
  */
 export function GroundStrip({
   grounds,
+  activity,
+  limit,
   recommendation,
   generatedAt,
   nameOf,
 }: {
   grounds: GroundOk[];
+  activity: Activity;
+  /** Above this AQI the chosen activity should stay indoors: those hours are faded. */
+  limit: number;
   recommendation: Recommendation | null;
   generatedAt: IsoTime;
   nameOf: (name: string) => string;
 }) {
   const { t, lang } = useLang();
+  const who = t.fitWho[activity];
   const scroller = useRef<HTMLDivElement>(null);
   const recCell = useRef<HTMLTableCellElement>(null);
 
@@ -66,7 +72,15 @@ export function GroundStrip({
       <p className="mt-1 hidden text-sm leading-relaxed text-muted sm:block">{t.stripCaption}</p>
       <p className="mt-1 text-sm leading-relaxed text-muted sm:hidden">{t.stripCaptionMobile}</p>
 
-      <PhoneStrip grounds={grounds} hours={hours} recommendation={recommendation} dayName={dayName} nameOf={nameOf} />
+      <PhoneStrip
+        grounds={grounds}
+        hours={hours}
+        recommendation={recommendation}
+        dayName={dayName}
+        nameOf={nameOf}
+        limit={limit}
+        who={who}
+      />
 
       <div ref={scroller} className="-mx-1 mt-4 hidden overflow-x-auto pb-2 sm:block">
         <table className="w-max border-separate border-spacing-[3px] font-mono text-[11px]">
@@ -117,9 +131,10 @@ export function GroundStrip({
                     const rec = isRec && recommendation !== null && inWindow(hour, recommendation);
                     const best = !rec && inWindow(hour, g.best_window);
                     const firstRec = rec && (i === 0 || !inWindow(hours[i - 1], recommendation));
+                    const tooBad = h.aqi > limit;
                     const label = `${clockLabel(hour, lang)}: ${aqiLabel(h.aqi)} ${t.category[h.category] ?? h.category}${
                       guess ? `, ${t.legendGuess}` : ""
-                    }${rec ? `, ${t.legendPlay}` : best ? `, ${t.legendBest}` : ""}`;
+                    }${tooBad ? `, ${t.tooBadFor(who)}` : ""}${rec ? `, ${t.legendPlay}` : best ? `, ${t.legendBest}` : ""}`;
                     return (
                       <td
                         key={hour}
@@ -127,7 +142,7 @@ export function GroundStrip({
                         title={label}
                         className={`relative h-10 w-7 overflow-hidden rounded-[3px] p-0 ${s.bg} ${
                           rec ? "outline-[3px] outline-offset-[1px] outline-clay outline" : ""
-                        }`}
+                        } ${tooBad ? "opacity-30" : ""}`}
                       >
                         {guess && <span aria-hidden className="guess-hatch absolute inset-0" />}
                         {best && (
@@ -164,6 +179,10 @@ export function GroundStrip({
           </span>
           {t.legendBest}
         </li>
+        <li className="flex items-center gap-2">
+          <span aria-hidden className="inline-block h-4 w-3 rounded-[2px] bg-aqi-poor opacity-30" />
+          {t.legendTooBad(who)}
+        </li>
       </ul>
       {/* Wide screens show the key in the side panel (ReadingGuide). */}
       <AqiScale className="lg:hidden" />
@@ -178,12 +197,16 @@ function PhoneStrip({
   recommendation,
   dayName,
   nameOf,
+  limit,
+  who,
 }: {
   grounds: GroundOk[];
   hours: IsoTime[];
   recommendation: Recommendation | null;
   dayName: (date: string) => string;
   nameOf: (name: string) => string;
+  limit: number;
+  who: string;
 }) {
   const { t, lang } = useLang();
   const byGround = grounds.map((g) => new Map<IsoTime, HourAhead>(g.hours.map((h) => [h.hour, h])));
@@ -227,15 +250,16 @@ function PhoneStrip({
                 const guess = g.now.confidence === "low";
                 const rec = recommendation?.ground === g.name && inWindow(hour, recommendation);
                 const best = !rec && inWindow(hour, g.best_window);
+                const tooBad = h.aqi > limit;
                 const label = `${nameOf(g.name)}, ${clockLabel(hour, lang)}: ${aqiLabel(h.aqi)} ${t.category[h.category] ?? h.category}${
                   guess ? `, ${t.legendGuess}` : ""
-                }${rec ? `, ${t.legendPlay}` : best ? `, ${t.legendBest}` : ""}`;
+                }${tooBad ? `, ${t.tooBadFor(who)}` : ""}${rec ? `, ${t.legendPlay}` : best ? `, ${t.legendBest}` : ""}`;
                 return (
                   <td
                     key={g.name}
                     className={`relative h-9 overflow-hidden rounded-[4px] p-0 text-center ${st.bg} ${
                       rec ? "outline-[3px] outline-offset-[1px] outline-clay outline" : ""
-                    }`}
+                    } ${tooBad ? "opacity-30" : ""}`}
                   >
                     {guess && <span aria-hidden className="guess-hatch absolute inset-0" />}
                     {best && (

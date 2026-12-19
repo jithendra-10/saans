@@ -147,11 +147,22 @@ export interface Recommendation {
   category: AqiCategory;
   confidence: Confidence;
   text: string;
+  /** Whether the chosen activity suits this slot: fine, keep it short and easy, or stay in. */
+  fit: Fit;
+}
+
+export type Fit = "go" | "caution" | "stay_in";
+
+/** The chosen activity's AQI limits: fine up to `go`, short and easy up to `ok`, above that stay in. */
+export interface ActivityLimits {
+  go: number;
+  ok: number;
 }
 
 /** GET /compare?grounds=lat,lon,Name|…&activity= */
 export interface CompareResponse {
   activity: Activity;
+  limits: ActivityLimits;
   generated_at: IsoTime;
   recommendation: Recommendation | null;
   grounds: GroundResult[];

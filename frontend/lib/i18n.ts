@@ -3,7 +3,7 @@
  * Text that comes from the API (verdict text, confidence reason, station names) stays as sent;
  * the Hindi verdict is rebuilt from the structured fields instead.
  */
-import type { Activity, Confidence, VerdictLevel } from "./types";
+import type { Activity, Confidence, Fit, VerdictLevel } from "./types";
 
 export type Lang = "en" | "hi";
 
@@ -170,6 +170,34 @@ const en = {
   legendPlay: "Recommended slot",
   legendGuess: "Guess (weak data)",
   legendBest: "Best slot at that ground",
+  legendTooBad: (who: string) => `Faded: too polluted for ${who}`,
+  tooBadFor: (who: string) => `too polluted for ${who}`,
+  fitWho: { walk: "a walk", sport: "sport", children: "children", sensitive: "sensitive people" } as Record<
+    Activity,
+    string
+  >,
+  fit: {
+    walk: {
+      go: "Fine for a walk.",
+      caution: "Keep the walk short, or wear a mask.",
+      stay_in: "Too polluted for a walk: stay in if you can.",
+    },
+    sport: {
+      go: "Fine for full practice.",
+      caution: "Keep practice light and short: skip sprints and long drills.",
+      stay_in: "Too polluted for hard exercise: practise indoors.",
+    },
+    children: {
+      go: "Fine for children to play outside.",
+      caution: "Keep children's play short and gentle.",
+      stay_in: "Too polluted for children: keep them indoors.",
+    },
+    sensitive: {
+      go: "Fine for people with asthma, heart or lung conditions.",
+      caution: "Only a short, easy outing, with an inhaler or medicine at hand.",
+      stay_in: "Too polluted for people with asthma, heart or lung conditions: stay indoors.",
+    },
+  } as Record<Activity, Record<Fit, string>>,
   stripCaptionMobile:
     "One row per hour, with the expected AQI in each square. A hatched column is a guess: that ground's nearest stations are far away or their readings are old.",
   scaleTitle: "What the colours mean (India's National AQI)",
@@ -362,6 +390,31 @@ const hi: Dict = {
   legendPlay: "सुझाया गया समय",
   legendGuess: "अंदाज़ा (कमज़ोर डेटा)",
   legendBest: "उस मैदान का सबसे अच्छा समय",
+  legendTooBad: (who: string) => `फीका: ${who} के लिए बहुत प्रदूषित`,
+  tooBadFor: (who: string) => `${who} के लिए बहुत प्रदूषित`,
+  fitWho: { walk: "सैर", sport: "खेल", children: "बच्चों", sensitive: "संवेदनशील लोगों" },
+  fit: {
+    walk: {
+      go: "सैर के लिए ठीक है।",
+      caution: "सैर छोटी रखें, या मास्क पहनें।",
+      stay_in: "सैर के लिए बहुत प्रदूषित: हो सके तो घर में रहें।",
+    },
+    sport: {
+      go: "पूरी प्रैक्टिस के लिए ठीक है।",
+      caution: "प्रैक्टिस हल्की और छोटी रखें: तेज़ दौड़ और लंबे ड्रिल न करें।",
+      stay_in: "कड़ी कसरत के लिए बहुत प्रदूषित: अंदर प्रैक्टिस करें।",
+    },
+    children: {
+      go: "बच्चों के बाहर खेलने के लिए ठीक है।",
+      caution: "बच्चों का खेल छोटा और हल्का रखें।",
+      stay_in: "बच्चों के लिए बहुत प्रदूषित: उन्हें अंदर रखें।",
+    },
+    sensitive: {
+      go: "अस्थमा, दिल या फेफड़ों की बीमारी वालों के लिए ठीक है।",
+      caution: "सिर्फ़ छोटी, आसान सैर, इनहेलर या दवा साथ रखें।",
+      stay_in: "अस्थमा, दिल या फेफड़ों की बीमारी वालों के लिए बहुत प्रदूषित: अंदर रहें।",
+    },
+  },
   stripCaptionMobile:
     "हर घंटे की एक पंक्ति, हर खाने में अनुमानित AQI। धारीदार कॉलम अंदाज़ा है: उस मैदान के पास के स्टेशन दूर हैं या उनकी रीडिंग पुरानी है।",
   scaleTitle: "रंगों का मतलब (भारत का राष्ट्रीय AQI)",

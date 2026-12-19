@@ -211,7 +211,7 @@ saans/
 ├── docs/                    PRD, architecture (this file), progress
 ├── .env                     local secrets (gitignored): CPCB_API_KEY
 ├── amplify.yml              Amplify build settings ⏳
-├── CLAUDE.md, README.md, LICENSE (MIT)
+├── README.md, LICENSE (MIT)
 ```
 
 ## 8. Workflow C: how we build and ship
