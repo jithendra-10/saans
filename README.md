@@ -1,12 +1,32 @@
-# Saans <img src="frontend/public/logo.svg" alt="" width="40" align="right">
+<p align="center">
+  <img src="frontend/public/logo.svg" alt="Saans logo" width="96">
+</p>
 
-**Which ground, and when? Clean-air slots for winter practice, and how far to trust them.**
+<h1 align="center">Saans</h1>
+
+<p align="center"><b>Which ground, and when? Clean-air slots for winter practice, and how far to trust them.</b></p>
 
 Live: **https://saans.amplify.app** · An hour with the full CPCB feed, replayed: **https://saans.amplify.app/?replay=2026-12-18T17:00** · Built for AWS Winter Hacks 2026 (idea: *Clear Air Window*)
 
 Every winter, smog across North India turns a simple question into guesswork: *when can we go outside?* A college captain has to pick a ground and a practice slot, a school has to decide about outdoor PE, a family wants a safe time for an elderly parent's walk. Most air-quality apps show one number from "the nearest station". That station may be 40 km away and five hours old, and the app doesn't say so.
 
 Saans compares the air at the places you can actually use over the next 24 hours and recommends one place and one slot. It is honest about how far to trust each answer: which stations it used, how far away they are, and when each one last reported.
+
+## Screenshots
+
+All screenshots show the recorded 9 pm hour on 18 Dec (`?replay=2026-12-18T21:00`), when all 544 stations had reported. Full-size images, including full-page captures, are in [`docs/screenshots/`](docs/screenshots/).
+
+**Desktop**
+
+| Plan practice: one ground, one slot | Check one spot: verdict, history and evidence |
+|---|---|
+| <img src="docs/screenshots/desktop-1-plan.png" alt="Plan practice on desktop: JNU recommended for 2 pm to 4 pm tomorrow, with the grounds map" width="440"> | <img src="docs/screenshots/desktop-3-spot.png" alt="Check one spot on desktop: Caution verdict for Connaught Place, AQI 270 Poor" width="440"> |
+
+**Mobile (installable as an app from the browser)**
+
+| Plan practice | Recommendation | Check one spot | Hindi |
+|---|---|---|---|
+| <img src="docs/screenshots/mobile-1-plan.png" alt="Plan practice on a phone" width="200"> | <img src="docs/screenshots/mobile-2-recommendation.png" alt="Recommended ground and slot on a phone" width="200"> | <img src="docs/screenshots/mobile-3-verdict.png" alt="Verdict for one spot on a phone" width="200"> | <img src="docs/screenshots/mobile-4-hindi.png" alt="The app in Hindi on a phone" width="200"> |
 
 ## Try it in two minutes
 
@@ -111,7 +131,7 @@ frontend/
   app/               Next.js App Router: page, layout, manifest, icons
   components/        PracticePlanner, GroundStrip, AqiScale, GroundCard, AirMap, VerdictCard, Timeline…
   lib/               API client, types, AQI colours, English and Hindi strings
-docs/                PRD, architecture, progress log, architecture diagram
+docs/                PRD, architecture, progress log, architecture diagram, screenshots
 ```
 
 | Document | What |
@@ -120,6 +140,7 @@ docs/                PRD, architecture, progress log, architecture diagram
 | [`docs/architecture.md`](docs/architecture.md) | The parts, the data flow, the workflows |
 | [`docs/architecture.svg`](docs/architecture.svg) | The diagram above |
 | [`docs/PROGRESS.md`](docs/PROGRESS.md) | What shipped when, and the decisions behind it |
+| [`docs/screenshots/`](docs/screenshots/) | Desktop and mobile screenshots for slides and the demo video |
 
 ## Run it yourself
 
