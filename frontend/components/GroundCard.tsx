@@ -12,7 +12,10 @@ export function GroundCard({
   recommended,
   generatedAt,
   nameOf,
+  wide = false,
 }: {
+  /** Spans the full row: the reason and the numbers sit side by side. */
+  wide?: boolean;
   ground: GroundResult;
   recommended: boolean;
   generatedAt: IsoTime;
@@ -47,29 +50,31 @@ export function GroundCard({
         </h4>
         <ConfidenceBadge level={ground.now.confidence} compact />
       </div>
-      <p className="mt-1 text-sm leading-relaxed text-muted">{ground.now.confidence_reason}</p>
+      <div className={wide ? "md:grid md:grid-cols-[minmax(0,1fr)_minmax(0,22rem)] md:items-start md:gap-6" : ""}>
+        <p className="mt-1 text-pretty text-sm leading-relaxed text-muted">{ground.now.confidence_reason}</p>
 
-      <dl className="mt-3 grid grid-cols-2 gap-3 text-sm">
-        <div>
-          <dt className="text-xs text-muted">{t.rowNowShort}</dt>
-          <dd className="mt-1">
-            <AqiBadge aqi={ground.now.aqi} category={ground.now.category} size="sm" />
-          </dd>
-        </div>
-        <div>
-          <dt className="text-xs text-muted">{t.rowBestShort}</dt>
-          <dd className="mt-1">
-            {win ? (
-              <span className="flex flex-wrap items-center gap-1.5">
-                <span className="font-semibold">{windowLabel(win.start, win.end, lang, generatedAt)}</span>
-                <AqiBadge aqi={win.aqi} category={win.category} size="sm" />
-              </span>
-            ) : (
-              <span className="text-muted">{t.noWindow}</span>
-            )}
-          </dd>
-        </div>
-      </dl>
+        <dl className="mt-3 grid grid-cols-2 gap-3 text-sm">
+          <div>
+            <dt className="text-xs text-muted">{t.rowNowShort}</dt>
+            <dd className="mt-1">
+              <AqiBadge aqi={ground.now.aqi} category={ground.now.category} size="sm" />
+            </dd>
+          </div>
+          <div>
+            <dt className="text-xs text-muted">{t.rowBestShort}</dt>
+            <dd className="mt-1">
+              {win ? (
+                <span className="flex flex-wrap items-center gap-1.5">
+                  <span className="font-semibold">{windowLabel(win.start, win.end, lang, generatedAt)}</span>
+                  <AqiBadge aqi={win.aqi} category={win.category} size="sm" />
+                </span>
+              ) : (
+                <span className="text-muted">{t.noWindow}</span>
+              )}
+            </dd>
+          </div>
+        </dl>
+      </div>
 
       <details className="group mt-3 border-t border-line pt-2">
         <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-2 rounded-lg text-sm font-semibold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand [&::-webkit-details-marker]:hidden">
@@ -78,7 +83,7 @@ export function GroundCard({
             ▾
           </span>
         </summary>
-        <ul className="mt-1 grid gap-2">
+        <ul className={`mt-1 grid gap-2 ${wide ? "md:grid-cols-2" : ""}`}>
           {ground.stations.map((s) => {
             const weak = s.flags.some((f) => WEAK_FLAGS.has(f));
             return (
@@ -96,7 +101,10 @@ export function GroundCard({
                 {s.flags.length > 0 && (
                   <ul className="mt-2 flex flex-wrap gap-1.5">
                     {s.flags.map((f) => (
-                      <li key={f} className="rounded-full bg-canvas px-2 py-0.5 text-xs font-medium text-ink ring-1 ring-line">
+                      <li
+                        key={f}
+                        className="rounded-full bg-canvas px-2 py-0.5 text-xs font-medium text-ink ring-1 ring-line"
+                      >
                         {t.flag[f] ?? f}
                       </li>
                     ))}

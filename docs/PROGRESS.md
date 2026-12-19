@@ -138,3 +138,9 @@ The running log of what's done, what's next and what's blocking us. Update it wh
 - Logo redrawn as a sun rising above haze (no cricket seam), since Saans is for any outdoor activity.
 - README rewritten with an AWS architecture diagram (`docs/architecture.svg`).
 - 03:45–07:45 IST: the CPCB feed returned only 10–43 stations an hour (upstream outage). The collector kept the last good reading per station, so the app showed old-data warnings instead of failing.
+
+### 19 Dec, mid-morning: fuller layout, live status, map taps
+- Header is a dark band with a live line: how many stations reported in the last hour and the newest reading, with a warning when the CPCB feed is thin.
+- Wide screens: the empty space under the controls now holds "How to read this" (what High/Medium/Low confidence mean, and the AQI colour key).
+- With an odd number of grounds the last card spans both columns, with its reason and numbers side by side.
+- Map: tap a station for its AQI, PM2.5/PM10 and when it last reported; readings older than 2 hours are faded; in Plan practice, tap anywhere to add that spot as a ground.
