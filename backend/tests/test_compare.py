@@ -74,3 +74,19 @@ def test_each_ground_has_the_next_24_hours():
     assert len(a["hours"]) == 24
     assert a["hours"][0]["hour"] == (NOW.replace(minute=0) + timedelta(hours=1)).isoformat()
     assert {"hour", "aqi", "category", "confidence"} == set(a["hours"][0])
+
+
+def test_fit_follows_each_activity_limits():
+    from compare import fit
+    assert [fit(160, a) for a in ("walk", "sport", "children", "sensitive")] == ["go", "caution", "caution", "stay_in"]
+    assert fit(90, "sensitive") == "go" and fit(250, "walk") == "caution" and fit(320, "walk") == "stay_in"
+
+
+def test_activity_changes_limits_and_fit():
+    out = {a: compare(STATIONS, GROUNDS, NOW, a, [None, None], {}, 4) for a in ("walk", "sensitive")}
+    assert out["walk"]["limits"] == {"go": 200, "ok": 300}
+    assert out["sensitive"]["limits"] == {"go": 100, "ok": 150}
+    aqi = out["walk"]["recommendation"]["aqi"]
+    from compare import fit
+    assert out["walk"]["recommendation"]["fit"] == fit(aqi, "walk")
+    assert out["sensitive"]["recommendation"]["fit"] == fit(aqi, "sensitive")

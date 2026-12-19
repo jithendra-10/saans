@@ -103,11 +103,15 @@ def recommend(results: list[dict], activity: str, now: datetime) -> dict | None:
             s_start, s_end = datetime.fromisoformat(sw["start"]), datetime.fromisoformat(sw["end"])
             text += (f" For a sure answer, {safe['name']} ({window_label(s_start, s_end, now)}) is well measured"
                      f" and expected {sw['category']} ({sw['aqi']}).")
-    ok_max = ACTIVITIES[activity][1]
-    if w["aqi"] > ok_max:
-        text += " Even this is too polluted for hard exercise: consider practising indoors."
     return {"ground": pick["name"], "start": w["start"], "end": w["end"], "aqi": w["aqi"],
-            "category": category(w["aqi"]), "confidence": w["confidence"], "text": text}
+            "category": category(w["aqi"]), "confidence": w["confidence"], "text": text,
+            "fit": fit(w["aqi"], activity)}
+
+
+def fit(aqi: float, activity: str) -> str:
+    """Whether this activity suits the air: go, caution (short, easy, or masked) or stay_in."""
+    go_max, ok_max = ACTIVITIES[activity]
+    return "go" if aqi <= go_max else "caution" if aqi <= ok_max else "stay_in"
 
 
 def compare(stations: list[Station], grounds: list[dict], now: datetime, activity: str,
@@ -122,6 +126,7 @@ def compare(stations: list[Station], grounds: list[dict], now: datetime, activit
                for g, f in zip(grounds, forecasts)]
     return {
         "activity": activity,
+        "limits": {"go": ACTIVITIES[activity][0], "ok": ACTIVITIES[activity][1]},
         "generated_at": now.isoformat(timespec="seconds"),
         "recommendation": recommend(results, activity, now),
         "grounds": results,
