@@ -7,6 +7,11 @@ Parameters:
     Type: String
     NoEcho: true
     Description: data.gov.in API key (pass with --parameter-overrides, never commit it)
+  OpenAqApiKey:
+    Type: String
+    NoEcho: true
+    Default: ""
+    Description: OpenAQ API key for the fallback when the CPCB feed is thin (empty = off; never commit it)
   CpcbStates:
     Type: String
     Default: ALL
@@ -73,6 +78,7 @@ Resources:
           BUCKET: !Sub saans-raw-${AWS::AccountId}
           CPCB_API_KEY: !Ref CpcbApiKey
           CPCB_STATES: !Ref CpcbStates
+          OPENAQ_API_KEY: !Ref OpenAqApiKey
       Policies:
         - DynamoDBCrudPolicy:
             TableName: !Ref ReadingsTable

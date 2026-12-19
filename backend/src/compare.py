@@ -58,7 +58,7 @@ def ground_result(ground: dict, stations: list[Station], now: datetime, activity
             flags.append("patchy")
         stations_out.append({
             "station": e["station"], "distance_km": e["distance_km"], "age_hours": e["age_hours"],
-            "last_reported": e["observed_at"], **rep, "weight": e["weight"], "flags": flags,
+            "last_reported": e["observed_at"], "source": e["source"], **rep, "weight": e["weight"], "flags": flags,
         })
     return {
         **base, "error": None,

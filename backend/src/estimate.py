@@ -104,8 +104,19 @@ def station_aqi(station: Station) -> tuple[float, str] | None:
     return pm[dominant]["avg"], dominant
 
 
+STEADY_HOURS = 6  # an OpenAQ reading needs this many of our stored hours before its range means anything
+FULL_DAY_HOURS = 20  # ...and about a day of them before its average stands for a 24 h average, like CPCB's
+
+
+def is_current_hour(station: Station) -> bool:
+    """An OpenAQ reading built from a few hours is close to the current hour's value, not a 24 h average."""
+    return station.get("source") == "openaq" and station.get("hours", 0) < FULL_DAY_HOURS
+
+
 def is_stuck(station: Station) -> bool:
     """A sensor whose 24 h min and max are equal has not changed all day."""
+    if station.get("source") == "openaq" and station.get("hours", 0) < STEADY_HOURS:
+        return False  # we have only a few hours of it yet, so a narrow range is expected
     return any(v["max"] - v["min"] < 1 for v in pm_values(station).values())
 
 
@@ -307,7 +318,13 @@ def estimate(stations: list[Station], lat: float, lon: float, now: datetime, act
 
     expected, source = None, "winter-pattern"
     om = forecast_aqi(forecast) if forecast else {}
-    if om and all(t in om for t in hours):
+    current = blend(lambda c: 1.0 if is_current_hour(c["station"]) else 0.0) >= 0.5
+    if om and all(t in om for t in hours) and current and om[now_hour] >= 1:
+        # Mostly OpenAQ readings of the current hour: anchor the forecast's shape at this hour.
+        level = blend(lambda c: c["aqi"])
+        expected = {t: min(500.0, max(0.0, om[t] * level / om[now_hour])) for t in hours}
+        source = "open-meteo"
+    elif om and all(t in om for t in hours):
         # The forecast gives the shape; the stations give the level. Map the forecast's last 24 h range
         # onto the range the stations measured over the same 24 h (their hourly min..max), then carry the
         # same mapping into the hours ahead.
@@ -361,6 +378,7 @@ def estimate(stations: list[Station], lat: float, lon: float, now: datetime, act
                 "pm10": r1(pm_values(c["station"]).get("PM10", {}).get("avg")),
                 "weight": round(share[id(c)], 2),
                 "observed_at": c["station"]["observed_at"],
+                "source": c["station"].get("source", "cpcb"),
                 "flags": ((["stale"] if c["age"] > 2 else []) + (["stuck"] if c["stuck"] else [])
                           + (["far"] if c["distance_km"] > RADIUS_KM else [])),
             } for c in used[:8]],
@@ -399,6 +417,7 @@ def stations_list(stations: list[Station], now: datetime) -> list[dict]:
         out.append({
             "station": st["station"], "city": st.get("city", ""), "state": st.get("state", ""),
             "lat": st["lat"], "lon": st["lon"], "observed_at": st["observed_at"],
+            "source": st.get("source", "cpcb"),
             "age_hours": round(age_hours(st, now)),
             "aqi": round(aqi[0]), "category": category(aqi[0]),
             "pm25": pm.get("PM2.5", {}).get("avg"), "pm10": pm.get("PM10", {}).get("avg"),

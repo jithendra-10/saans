@@ -107,7 +107,10 @@ def latest_by_station(readings: list[dict]) -> list[dict]:
         if r["lat"] is None or r["lon"] is None:
             continue
         current = latest.get(r["station"])
-        if current is None or r["observed_at"] > current["observed_at"]:
+        newer = current is None or r["observed_at"] > current["observed_at"]
+        same_hour_from_cpcb = (current is not None and r["observed_at"] == current["observed_at"]
+                               and current.get("source") == "openaq" and r.get("source") != "openaq")
+        if newer or same_hour_from_cpcb:
             latest[r["station"]] = r
     return sorted(latest.values(), key=lambda r: r["station"])
 
