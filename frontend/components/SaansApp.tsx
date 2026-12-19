@@ -23,8 +23,7 @@ const DEFAULT_PLACE: Place = DEMO_PLACES[0];
 
 /** The answer for one request, tagged with the request it belongs to. */
 type Result =
-  | { key: string; data: EstimateResponse; error?: undefined }
-  | { key: string; data?: undefined; error: ApiError };
+  { key: string; data: EstimateResponse; error?: undefined } | { key: string; data?: undefined; error: ApiError };
 
 type Tab = "plan" | "spot";
 
@@ -46,7 +45,7 @@ function AppShell() {
   ];
   return (
     <>
-      <main className="mx-auto w-full max-w-3xl flex-1 px-4 pb-10 pt-6">
+      <main className="mx-auto w-full max-w-6xl flex-1 px-4 pb-10 pt-6 sm:px-6">
         <header className="mb-6">
           <div className="flex items-start justify-between gap-3">
             <h1 className="flex items-center gap-3 font-display text-5xl font-extrabold uppercase leading-none tracking-tight text-ink">
@@ -54,7 +53,10 @@ function AppShell() {
               <img src="/logo.svg" alt="" width={48} height={48} className="size-12 shrink-0" />
               <span>
                 Saans{" "}
-                <span lang="hi" className="align-middle font-sans text-xl font-medium normal-case tracking-normal text-muted">
+                <span
+                  lang="hi"
+                  className="align-middle font-sans text-xl font-medium normal-case tracking-normal text-muted"
+                >
                   साँस
                 </span>
               </span>
@@ -67,7 +69,11 @@ function AppShell() {
               {t.demoData}
             </p>
           )}
-          <div role="tablist" aria-label="Saans" className="mt-5 grid grid-cols-2 rounded-xl bg-surface p-1 ring-1 ring-line">
+          <div
+            role="tablist"
+            aria-label="Saans"
+            className="mt-5 grid max-w-md grid-cols-2 rounded-xl bg-surface p-1 ring-1 ring-line"
+          >
             {tabs.map((x) => (
               <button
                 key={x.id}
@@ -143,12 +149,12 @@ function SpotScreen() {
   const shown = error ? null : loading ? lastGood : (result?.data ?? null);
 
   return (
-    <>
-        <div className="mb-5 grid gap-5">
-          <LocationPicker value={place} onChange={setPlace} />
-          <ActivityPicker value={activity} onChange={setActivity} />
-        </div>
-
+    <div className="grid gap-5 lg:grid-cols-[minmax(0,22rem)_minmax(0,1fr)] lg:items-start lg:gap-8">
+      <div className="grid gap-5 lg:sticky lg:top-6 [@media(max-height:760px)]:static">
+        <LocationPicker value={place} onChange={setPlace} />
+        <ActivityPicker value={activity} onChange={setActivity} />
+      </div>
+      <div className="min-w-0">
         <div className="mb-3 flex flex-wrap items-baseline justify-between gap-x-3 text-sm text-muted">
           <p>
             {t.forPlace} <span className="font-semibold text-ink">{placeLabel(place, t.yourLocation)}</span>{" "}
@@ -198,6 +204,7 @@ function SpotScreen() {
             caption={t.mapTapHint}
           />
         </div>
-    </>
+      </div>
+    </div>
   );
 }

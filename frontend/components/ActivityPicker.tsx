@@ -20,7 +20,7 @@ export function ActivityPicker({
   return (
     <fieldset>
       <legend className="mb-2 text-sm font-semibold text-ink">{t.whoGoingOut}</legend>
-      <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+      <div className="grid grid-cols-2 gap-2 sm:grid-cols-4 lg:grid-cols-2">
         {ACTIVITIES.map((a) => {
           const checked = a.id === value;
           const [label, hint] = t.activity[a.id];

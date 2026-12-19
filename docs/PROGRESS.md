@@ -130,3 +130,11 @@ The running log of what's done, what's next and what's blocking us. Update it wh
 - **15:30:** Checked that the CPCB API is live (readings from 15:00 IST with coordinates) and tested paging (limit and offset, following `total`).
 - **15:15:** Tested every AWS service Saans needs with a real create → use → delete in Sydney: Amplify, DynamoDB, EventBridge, Scheduler, SNS, Lambda, CloudWatch Logs. All passed.
 - **15:00:** Chose the Clear Air Window idea, framed for everyone (Saans), over Shaadi Seating and the others: mass impact, real free government data, and an honest-confidence angle that makes it stand out.
+
+### 19 Dec, morning: layout, legend, logo, README
+- Ground cards sit in two independent columns, so opening one card's station list no longer leaves a gap beside the next card.
+- Wide screens: controls in a sticky left column, results on the right (page up to 1152 px instead of 768 px).
+- 24-hour grid: a colour key for the six National AQI bands with ranges and health meaning (English and Hindi). On phones the grid turns sideways (hours down, grounds across) with the AQI number in every square.
+- Logo redrawn as a sun rising above haze (no cricket seam), since Saans is for any outdoor activity.
+- README rewritten with an AWS architecture diagram (`docs/architecture.svg`).
+- 03:45–07:45 IST: the CPCB feed returned only 10–43 stations an hour (upstream outage). The collector kept the last good reading per station, so the app showed old-data warnings instead of failing.

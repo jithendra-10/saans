@@ -1,68 +1,124 @@
-# Saans
+# Saans <img src="frontend/public/logo.svg" alt="" width="40" align="right">
 
-**When is the air safe to go out, right where you are?**
+**Which ground, and when? Clean-air slots for winter practice, and how far to trust them.**
 
-Every winter morning across North India people decide whether to go for the morning walk, send kids to outdoor PE or take an elderly parent with asthma outside. Air-quality apps show one number from "the nearest station", which may be kilometres away and hours old. Saans gives one honest answer for *your* spot: the best window today, how sure it is, and why (which stations, how far, how fresh).
+Live: **https://saans.amplify.app** · Built for AWS Winter Hacks 2026 (idea: *Clear Air Window*)
 
-Built for AWS Winter Hacks 2026 (idea: *Clear Air Window*).
+Every winter, smog across North India turns a simple question into guesswork: *when can we go outside?* A college captain has to pick a ground and a practice slot, a school has to decide about outdoor PE, a family wants a safe time for an elderly parent's walk. Most air-quality apps show one number from "the nearest station". That station may be 40 km away and five hours old, and the app doesn't say so.
 
-**Docs:** [PRD](docs/PRD.md) · [Architecture and workflows](docs/architecture.md) · [Progress](docs/PROGRESS.md) · [Frontend guide (Dundi)](dundi.md)
+Saans compares the air at the places you can actually use over the next 24 hours and recommends one place and one slot. It is honest about how far to trust each answer: which stations it used, how far away they are, and when each one last reported.
 
-## Status
+**Docs:** [PRD](docs/PRD.md) · [Architecture and workflows](docs/architecture.md) · [Progress log](docs/PROGRESS.md) · [Frontend guide](dundi.md)
 
-- [x] Hourly collector: CPCB real-time readings → S3 (raw) + DynamoDB (one item per station-hour), so we build our own history (CPCB only publishes the current hour).
-- [x] Estimate API for any location: AQI with confidence and evidence, 24 h timeline, best window and a verdict per activity (`GET /estimate`, `GET /stations`)
-- [x] Compare grounds for the cricket captain: one recommended ground and time, when each station last reported and how reliably (from DynamoDB) (`GET /compare`)
-- [x] Web app (Next.js) on mock data
-- [x] Web app on live data, on Amplify: **https://saans.amplify.app** (map still to come)
+## What it does
+
+**Plan practice** (for a captain, coach or PE teacher)
+- Pick up to five grounds (or add "where I am") and who is going out: walk, sport, children, or sensitive people (asthma, elderly, heart).
+- Get one recommendation, such as *practise at JNU, 2 pm–4 pm, expected Satisfactory (83)*, with a confidence level and a plain reason.
+- A 24-hour daylight grid compares every ground hour by hour. A colour key under it explains India's National AQI bands and what each band means for health. On phones the grid turns sideways and shows the AQI number in every square.
+- One card per ground lists the stations behind its answer: distance, AQI, **when each station last reported**, and how often it reported in the last 24 hours. Stuck or patchy stations are flagged.
+- A map shows each ground and the stations it relies on. A dashed line marks a ground whose nearest reading is far away or old.
+
+**Check one spot** (anyone)
+- Use your location, tap the map, or pick a place.
+- Get a verdict for your activity (go now, wait until a time, or avoid), the best window today, an hourly timeline, the nearest station and the evidence.
+
+**Honest by design**
+- Confidence is *high* only when several nearby stations reported in the last two hours and agree. It is *medium* when they disagree or are farther away, and *low* (shown as a hatched "guess") when the nearest usable reading is far or old.
+- When the CPCB feed has an outage, the app keeps the last good reading for each station (up to 48 hours) and says how old it is, instead of failing.
+- English and Hindi (हिंदी) throughout. Installable as an app on Android and iOS (PWA).
 
 ## Architecture
 
+![Saans architecture on AWS](docs/architecture.svg)
+
+Everything runs in one AWS SAM stack in `ap-southeast-2` (Sydney). It is pay-per-use, with no servers to manage.
+
+| Step | What happens | AWS service |
+|---|---|---|
+| A | A schedule fires every hour at :45 IST | Amazon EventBridge Scheduler |
+| B | The collector fetches the latest CPCB readings for all of India (~570 stations) | AWS Lambda (Python 3.12) |
+| C | Raw snapshots and `latest.json` go to S3, and one item per station-hour goes to DynamoDB. That builds our own history, because CPCB only publishes the current hour | Amazon S3, Amazon DynamoDB |
+| 1 | The browser loads the Next.js app | AWS Amplify Hosting |
+| 2 | Map tiles load through a browser key that can only read tiles and only works from our pages | Amazon Location Service |
+| 3–4 | The app calls `GET /estimate`, `GET /compare` or `GET /stations` | Amazon API Gateway (HTTP API), AWS Lambda |
+| 5 | The API function reads `latest.json` and each nearby station's last 24 hours | Amazon S3, Amazon DynamoDB |
+| 6 | It shapes the next 24 hours with the Open-Meteo air-quality forecast (cached 30 minutes) | public API |
+| — | Logs from both functions | Amazon CloudWatch |
+
+**How an estimate works** (`backend/src/estimate.py`):
+1. Find stations near the point and weight them by distance and freshness.
+2. Compute the PM-based AQI the way CPCB does: the higher of the PM2.5 and PM10 sub-indices.
+3. Scale the Open-Meteo hourly forecast to match what the stations measure now.
+4. Pick the best window for the activity, and attach a confidence level with a plain-language reason.
+
+`/compare` runs this for every ground, adds each station's reporting history from DynamoDB, and recommends one ground and slot.
+
+## Repository
+
 ```
-EventBridge Scheduler (hourly, :45 IST)
-  → Lambda collector (Python 3.12)
-      → data.gov.in CPCB "Real time Air Quality Index" API
-      → S3  raw/YYYY/MM/DD/HHMM.json.gz
-      → DynamoDB  pk = STATION#<name>, sk = <observed_at ISO, IST>
-      → S3  latest.json (newest reading per station)
-
-Browser (Next.js web app)
-  → API Gateway HTTP API  GET /estimate?lat&lon&activity · GET /compare?grounds · GET /stations
-      → Lambda api (Python 3.12): reads latest.json, runs the estimate engine
-          → Open-Meteo air-quality forecast (hourly shape; cached 30 min)
-          → DynamoDB: each nearby station's last 24 h (/compare)
+backend/
+  template.yaml      every AWS resource (SAM): S3, DynamoDB, 2 Lambdas, schedule, HTTP API, Location key
+  src/collector.py   hourly CPCB fetch → S3 + DynamoDB (keeps stations a partial run missed)
+  src/cpcb.py        CPCB API client and parsing
+  src/estimate.py    estimate engine: AQI, confidence, evidence, timeline, best window
+  src/compare.py     compare grounds and station reporting history
+  src/api.py         HTTP routes
+  tests/             pytest
+frontend/
+  app/               Next.js App Router: page, layout, manifest, icons
+  components/        PracticePlanner, GroundStrip, AqiScale, GroundCard, AirMap, VerdictCard, Timeline…
+  lib/               API client, types, AQI colours, English and Hindi strings
+docs/                PRD, architecture, progress log, architecture diagram
 ```
 
-Full diagrams: [docs/architecture.md](docs/architecture.md).
+## Run it yourself
 
-Region: `ap-southeast-2` (Sydney).
+Needs Node 22, Python 3.12, the AWS CLI and SAM CLI, and a free [data.gov.in](https://data.gov.in) API key.
 
-## Setup
-
-Needs AWS CLI, SAM CLI, Python 3.12, and a free data.gov.in API key.
-
+**Backend**
 ```bash
 cd backend
 pip install -r requirements-dev.txt
 python -m pytest tests -q
 sam build
-sam deploy --parameter-overrides CpcbApiKey=<your key>   # collects all of India; CpcbStates=ALL by default; pass e.g. CpcbStates=Delhi to narrow it
+sam deploy --guided --parameter-overrides CpcbApiKey=<your key>
 ```
+`CpcbStates=ALL` (the default) collects all of India; pass for example `CpcbStates=Delhi` to narrow it. `MapReferers` sets which sites may use the map key. The stack outputs `ApiUrl` and `MapKeyName`; get the key's value with `aws location describe-key --key-name <MapKeyName>`.
 
-`samconfig.toml` is gitignored; it sets stack name `saans` and region `ap-southeast-2`. Never commit the API key.
+**Frontend**
+```bash
+cd frontend
+npm install
+# .env.local (never committed):
+#   NEXT_PUBLIC_API_URL=<ApiUrl output>
+#   NEXT_PUBLIC_MAP_KEY=<map key value>
+npm run dev
+npm run lint && npm run build
+```
+On Amplify Hosting, set the app root to `frontend` and add the same two environment variables. The frontend needs no database or sign-in.
+
+Never commit the data.gov.in key, the map key, API URLs or account IDs.
 
 ## Data and credits
 
 - Air-quality readings: Central Pollution Control Board (CPCB), via [data.gov.in](https://data.gov.in), under the Government Open Data License – India.
-- Map tiles: [Amazon Location Service](https://aws.amazon.com/location/) (© AWS, HERE).
 - Air-quality forecast: [Open-Meteo](https://open-meteo.com/) Air Quality API (CC BY 4.0), based on CAMS data from the Copernicus Atmosphere Monitoring Service (ECMWF).
-- Open-source libraries: [Next.js](https://nextjs.org) (MIT), [React](https://react.dev) (MIT), [Tailwind CSS](https://tailwindcss.com) (MIT), [TypeScript](https://www.typescriptlang.org) (Apache-2.0), [MapLibre GL JS](https://maplibre.org) (BSD-3-Clause); fonts: [Noto Sans and Noto Sans Devanagari](https://fonts.google.com/noto) (SIL Open Font License).
+- AQI bands and health meanings: CPCB National Air Quality Index.
+- Map tiles: [Amazon Location Service](https://aws.amazon.com/location/) (© AWS, HERE).
+- Open-source libraries: [Next.js](https://nextjs.org) (MIT), [React](https://react.dev) (MIT), [Tailwind CSS](https://tailwindcss.com) (MIT), [TypeScript](https://www.typescriptlang.org) (Apache-2.0), [MapLibre GL JS](https://maplibre.org) (BSD-3-Clause).
+- Fonts: [Big Shoulders](https://fonts.google.com/specimen/Big+Shoulders), [Noto Sans, Noto Sans Devanagari and Noto Sans Mono](https://fonts.google.com/noto) (SIL Open Font License).
+- The architecture diagram is our own drawing in the style of the AWS architecture icons.
 
 ## Built with
 
-- AWS Lambda, EventBridge Scheduler, DynamoDB, S3, AWS SAM; Amplify Hosting; Amazon Location Service (map tiles, through a browser key that only reads tiles and only works from our pages)
-- Next.js, React, TypeScript, Tailwind CSS
+- AWS Lambda, Amazon EventBridge Scheduler, Amazon DynamoDB, Amazon S3, Amazon API Gateway, AWS SAM, AWS Amplify Hosting, Amazon Location Service, Amazon CloudWatch
+- Next.js, React, TypeScript, Tailwind CSS, MapLibre GL JS
 - AI coding tools: Claude Code (Anthropic)
+
+## Team
+
+Jithendra (backend, AWS) and Dundi Naga Sree Kakarala (frontend).
 
 ## License
 

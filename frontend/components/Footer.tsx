@@ -4,7 +4,7 @@ import { useLang } from "./LangProvider";
 export function Footer() {
   const { t } = useLang();
   return (
-    <footer className="mx-auto w-full max-w-3xl px-4 pb-8 text-sm text-muted">
+    <footer className="mx-auto w-full max-w-6xl px-4 pb-8 text-sm text-muted sm:px-6">
       <div className="grid gap-3 border-t border-line pt-5">
         <section aria-labelledby="about-data">
           <h2 id="about-data" className="font-semibold text-ink">
