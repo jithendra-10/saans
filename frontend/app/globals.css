@@ -78,3 +78,20 @@ body {
     transform: translateY(6px);
   }
 }
+
+/* Map popups (station details) sit above the ground labels, with a finger-sized close button. */
+.maplibregl-popup {
+  z-index: 3;
+}
+.maplibregl-popup-content {
+  border-radius: 12px;
+  padding: 12px 14px;
+  box-shadow: 0 6px 20px rgba(23, 53, 43, 0.18);
+}
+.maplibregl-popup-close-button {
+  width: 36px;
+  height: 36px;
+  font-size: 20px;
+  color: var(--color-muted);
+  border-radius: 0 12px 0 8px;
+}

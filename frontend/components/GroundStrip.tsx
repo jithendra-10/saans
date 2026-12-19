@@ -165,7 +165,8 @@ export function GroundStrip({
           {t.legendBest}
         </li>
       </ul>
-      <AqiScale />
+      {/* Wide screens show the key in the side panel (ReadingGuide). */}
+      <AqiScale className="lg:hidden" />
     </section>
   );
 }

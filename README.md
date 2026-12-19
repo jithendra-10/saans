@@ -17,7 +17,8 @@ Saans compares the air at the places you can actually use over the next 24 hours
 - Get one recommendation, such as *practise at JNU, 2 pm–4 pm, expected Satisfactory (83)*, with a confidence level and a plain reason.
 - A 24-hour daylight grid compares every ground hour by hour. A colour key under it explains India's National AQI bands and what each band means for health. On phones the grid turns sideways and shows the AQI number in every square.
 - One card per ground lists the stations behind its answer: distance, AQI, **when each station last reported**, and how often it reported in the last 24 hours. Stuck or patchy stations are flagged.
-- A map shows each ground and the stations it relies on. A dashed line marks a ground whose nearest reading is far away or old.
+- A map shows each ground and the stations it relies on. A dashed line marks a ground whose nearest reading is far away or old, and readings older than 2 hours are drawn faded. Tap a station to see its AQI, PM2.5/PM10 and when it last reported; tap anywhere else to add that spot as a ground.
+- The header shows how many stations reported in the last hour, so a thin CPCB feed is visible before you read any answer.
 
 **Check one spot** (anyone)
 - Use your location, tap the map, or pick a place.

@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 import { ApiError, getCompare } from "@/lib/api";
 import { CAMPUS_GROUNDS, DEFAULT_GROUNDS, MAX_GROUNDS } from "@/lib/grounds";
 import { windowLabel } from "@/lib/format";
-import { MY_LOCATION, placeLabel, samePlace, type Place } from "@/lib/places";
+import { MY_LOCATION, samePlace, type Place } from "@/lib/places";
 import type { Activity, CompareResponse, GroundOk, Recommendation } from "@/lib/types";
 import { ActivityPicker } from "./ActivityPicker";
 import { AirMap } from "./AirMap";
@@ -14,6 +14,7 @@ import { ErrorState } from "./ErrorState";
 import { GroundCard } from "./GroundCard";
 import { GroundStrip } from "./GroundStrip";
 import { useLang } from "./LangProvider";
+import { ReadingGuide } from "./ReadingGuide";
 
 type Result =
   { key: string; data: CompareResponse; error?: undefined } | { key: string; data?: undefined; error: ApiError };
@@ -31,6 +32,7 @@ export function PracticePlanner() {
   const [activity, setActivity] = useState<Activity>("sport");
   const [selected, setSelected] = useState<Place[]>(DEFAULT_GROUNDS);
   const [mine, setMine] = useState<Place | null>(null);
+  const [picked, setPicked] = useState<Place[]>([]);
   const [locating, setLocating] = useState(false);
   const [geoError, setGeoError] = useState<string | null>(null);
   const [attempt, setAttempt] = useState(0);
@@ -59,8 +61,25 @@ export function PracticePlanner() {
     return () => ctrl.abort();
   }, [selected, activity, key, enough]);
 
-  const nameOf = (name: string) => (name === MY_LOCATION ? t.whereIAm : name);
-  const options = mine ? [...CAMPUS_GROUNDS, mine] : CAMPUS_GROUNDS;
+  // Map spots are stored in English (the API echoes the name in its English text) and shown translated.
+  const nameOf = (name: string) => {
+    if (name === MY_LOCATION) return t.whereIAm;
+    const spot = /^Map spot (\d+)$/.exec(name);
+    return spot ? t.mapPickedN(Number(spot[1])) : name;
+  };
+  const options = [...CAMPUS_GROUNDS, ...(mine ? [mine] : []), ...picked];
+
+  /** A tap on the map adds that spot as a ground (if there is room), so any field can be compared. */
+  function addFromMap(lat: number, lon: number) {
+    if (selected.length >= MAX_GROUNDS) return;
+    const p: Place = {
+      name: `Map spot ${picked.length + 1}`,
+      lat: Number(lat.toFixed(4)),
+      lon: Number(lon.toFixed(4)),
+    };
+    setPicked((cur) => [...cur, p]);
+    setSelected((cur) => (cur.length >= MAX_GROUNDS ? cur : [...cur, p]));
+  }
 
   function toggle(p: Place) {
     setSelected((cur) => {
@@ -103,9 +122,14 @@ export function PracticePlanner() {
   const shown = !enough || error ? null : loading ? lastGood : (result?.data ?? null);
   const okGrounds = (shown?.grounds ?? []).filter((g): g is GroundOk => g.error === null);
 
-  const card = (g: (typeof okGrounds)[number] | NonNullable<typeof shown>["grounds"][number]) => (
+  const grounds = shown?.grounds ?? [];
+  // With an odd number of grounds the last card spans both columns, so no empty slot is left beside it.
+  const paired = grounds.length % 2 === 1 ? grounds.slice(0, -1) : grounds;
+  const last = grounds.length % 2 === 1 ? grounds[grounds.length - 1] : null;
+  const card = (g: (typeof grounds)[number], wide = false) => (
     <GroundCard
       key={g.name + g.lat}
+      wide={wide}
       ground={g}
       recommended={shown?.recommendation?.ground === g.name}
       generatedAt={shown?.generated_at ?? ""}
@@ -115,7 +139,7 @@ export function PracticePlanner() {
 
   return (
     <div className="grid gap-5 lg:grid-cols-[minmax(0,22rem)_minmax(0,1fr)] lg:items-start lg:gap-8">
-      <div className="grid gap-5 lg:sticky lg:top-6 [@media(max-height:760px)]:static">
+      <div className="grid gap-5">
         <div>
           <h2 className="text-xl font-bold leading-tight">{t.planTitle}</h2>
           <p className="mt-1 max-w-prose leading-relaxed text-muted">{t.planLead}</p>
@@ -141,7 +165,7 @@ export function PracticePlanner() {
                     onChange={() => toggle(p)}
                     className="size-4 accent-brand"
                   />
-                  {placeLabel(p, t.whereIAm)}
+                  {nameOf(p.name)}
                 </label>
               );
             })}
@@ -158,6 +182,7 @@ export function PracticePlanner() {
         </fieldset>
 
         <ActivityPicker value={activity} onChange={setActivity} />
+        <ReadingGuide />
       </div>
 
       <div aria-busy={loading} aria-live="polite" className="grid min-w-0 gap-4">
@@ -183,6 +208,8 @@ export function PracticePlanner() {
                 weak: g.now.confidence === "low",
                 stations: g.stations,
               }))}
+              onPick={selected.length < MAX_GROUNDS ? addFromMap : undefined}
+              caption={selected.length < MAX_GROUNDS ? t.mapAddHint : undefined}
             />
             <GroundStrip
               grounds={okGrounds}
@@ -196,13 +223,18 @@ export function PracticePlanner() {
               </h3>
               {/* Two independent columns (not grid rows), so opening one card's station list never
                   leaves a gap beside or below the cards next to it. */}
-              <div className="flex flex-col gap-3 sm:hidden">{shown.grounds.map(card)}</div>
-              <div className="hidden items-start gap-3 sm:grid sm:grid-cols-2">
-                {[0, 1].map((col) => (
-                  <div key={col} className="flex flex-col gap-3">
-                    {shown.grounds.filter((_, i) => i % 2 === col).map(card)}
+              <div className="flex flex-col gap-3 sm:hidden">{grounds.map((g) => card(g))}</div>
+              <div className="hidden gap-3 sm:grid">
+                {paired.length > 0 && (
+                  <div className="grid grid-cols-2 items-start gap-3">
+                    {[0, 1].map((col) => (
+                      <div key={col} className="flex flex-col gap-3">
+                        {paired.filter((_, i) => i % 2 === col).map((g) => card(g))}
+                      </div>
+                    ))}
                   </div>
-                ))}
+                )}
+                {last && card(last, true)}
               </div>
             </section>
           </div>
