@@ -1,25 +1,22 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 680" width="1200" height="680" font-family="'Amazon Ember', 'Helvetica Neue', Arial, sans-serif">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 760" width="1200" height="760" font-family="'Amazon Ember', 'Helvetica Neue', Arial, sans-serif">
   <title>Saans architecture on AWS (ap-southeast-2)</title>
   <defs>
     <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
       <path d="M0,0 L10,5 L0,10 z" fill="#232f3e"/>
     </marker>
-    <marker id="arrow-grey" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
-      <path d="M0,0 L10,5 L0,10 z" fill="#7d8998"/>
-    </marker>
     <style>
       .label { font-size: 13px; font-weight: 700; fill: #232f3e; text-anchor: middle; }
       .sub { font-size: 11px; fill: #545b64; text-anchor: middle; }
-      .flow { stroke: #232f3e; stroke-width: 2; fill: none; marker-end: url(#arrow); }
-      .flow-ext { stroke: #232f3e; stroke-width: 2; fill: none; marker-end: url(#arrow); stroke-dasharray: 6 4; }
-      .logs { stroke: #7d8998; stroke-width: 1.5; fill: none; stroke-dasharray: 3 4; marker-end: url(#arrow-grey); }
-      .step circle { fill: #232f3e; }
+      .flow { stroke: #232f3e; stroke-width: 2; fill: none; marker-end: url(#arrow); stroke-linejoin: round; }
+      .ext { stroke-dasharray: 6 4; }
+      .step circle { fill: #232f3e; stroke: #fff; stroke-width: 2; }
       .step text { font-size: 12px; font-weight: 700; fill: #fff; text-anchor: middle; dominant-baseline: central; }
       .glyph { fill: none; stroke: #fff; stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; }
+      .legend { font-size: 12px; fill: #232f3e; }
     </style>
   </defs>
 
-  <rect width="1200" height="680" fill="#ffffff"/>
+  <rect width="1200" height="760" fill="#ffffff"/>
 
   <!-- AWS Cloud group -->
   <rect x="180" y="24" width="810" height="632" fill="none" stroke="#232f3e" stroke-width="1.5"/>
@@ -33,98 +30,125 @@
   <path d="M206 86 v-12 l7 -4 l7 4 v12 M210 86 v-6 h6 v6" fill="none" stroke="#fff" stroke-width="1.6"/>
   <text x="234" y="84" font-size="12" font-weight="700" fill="#00a4a6">Region: ap-southeast-2 (Sydney) · one SAM stack</text>
 
+  <!-- Public data group -->
+  <rect x="1012" y="66" width="172" height="572" fill="#f5f6f7" stroke="#aab7b8" stroke-width="1" stroke-dasharray="4 4"/>
+  <text x="1098" y="88" font-size="12" font-weight="700" fill="#545b64" text-anchor="middle">Public data (credited)</text>
+
+  <!-- ===== Arrows first, so tiles sit on top ===== -->
+  <!-- 1 Users → Amplify -->
+  <path d="M76 300 V140 H294" class="flow"/>
+  <!-- 2 Users → Location -->
+  <path d="M112 336 H294" class="flow"/>
+  <!-- 3 Users → API Gateway -->
+  <path d="M112 360 H150 V520 H294" class="flow"/>
+  <!-- 4 API Gateway → API Lambda -->
+  <path d="M362 520 H504" class="flow"/>
+  <!-- 5 API Lambda → S3 (up) -->
+  <path d="M540 488 V410" class="flow"/>
+  <!-- 5 API Lambda → DynamoDB -->
+  <path d="M572 508 H760 V410" class="flow"/>
+  <!-- 6 API Lambda → Open-Meteo -->
+  <path d="M572 532 H1062" class="flow ext"/>
+  <!-- A Scheduler → Collector -->
+  <path d="M572 140 H724" class="flow"/>
+  <!-- B Collector → data.gov.in -->
+  <path d="M792 140 H1062" class="flow ext"/>
+  <!-- C Collector → S3 -->
+  <path d="M744 214 V250 H540 V300" class="flow"/>
+  <!-- C Collector → DynamoDB -->
+  <path d="M776 214 V300" class="flow"/>
+
+  <!-- ===== Services ===== -->
   <!-- Users -->
-  <g transform="translate(48,300)">
+  <g transform="translate(40,300)">
     <rect width="72" height="72" rx="8" fill="#232f3e"/>
     <circle cx="36" cy="25" r="10" class="glyph"/>
     <path d="M17 58 q0 -18 19 -18 q19 0 19 18" class="glyph"/>
   </g>
-  <text x="84" y="392" class="label">Users</text>
-  <text x="84" y="407" class="sub">phone or laptop</text>
-  <text x="84" y="421" class="sub">browser, installable</text>
+  <text x="76" y="392" class="label">Users</text>
+  <text x="76" y="407" class="sub">phone or laptop,</text>
+  <text x="76" y="421" class="sub">installable app</text>
 
-  <!-- Amplify Hosting -->
-  <g transform="translate(288,108)">
+  <!-- Amplify Hosting (c1, r1) -->
+  <g transform="translate(298,108)">
     <rect width="64" height="64" rx="6" fill="#dd344c"/>
     <path d="M14 50 L32 16 L50 50 Z M23 50 L32 33 L41 50" class="glyph"/>
   </g>
-  <text x="320" y="190" class="label">AWS Amplify Hosting</text>
-  <text x="320" y="205" class="sub">Next.js web app (PWA)</text>
+  <text x="330" y="190" class="label">AWS Amplify Hosting</text>
+  <text x="330" y="205" class="sub">Next.js web app (PWA)</text>
 
-  <!-- Amazon Location Service -->
-  <g transform="translate(288,262)">
+  <!-- Amazon Location Service (c1, r2) -->
+  <g transform="translate(298,304)">
     <rect width="64" height="64" rx="6" fill="#dd344c"/>
     <path d="M32 52 C20 38 18 31 18 26 a14 14 0 0 1 28 0 c0 5 -2 12 -14 26 z" class="glyph"/>
     <circle cx="32" cy="26" r="5" class="glyph"/>
   </g>
-  <text x="320" y="344" class="label">Amazon Location Service</text>
-  <text x="320" y="359" class="sub">map tiles, read-only API key</text>
+  <text x="330" y="386" class="label">Amazon Location Service</text>
+  <text x="330" y="401" class="sub">map tiles, read-only key</text>
 
-  <!-- API Gateway -->
-  <g transform="translate(288,440)">
+  <!-- API Gateway (c1, r3) -->
+  <g transform="translate(298,488)">
     <rect width="64" height="64" rx="6" fill="#e7157b"/>
     <path d="M24 18 q-8 0 -8 8 v4 q0 2 -4 2 q4 0 4 2 v4 q0 8 8 8 M40 18 q8 0 8 8 v4 q0 2 4 2 q-4 0 -4 2 v4 q0 8 -8 8" class="glyph"/>
   </g>
-  <text x="320" y="522" class="label">Amazon API Gateway</text>
-  <text x="320" y="537" class="sub">HTTP API: /estimate</text>
-  <text x="320" y="551" class="sub">/compare · /stations</text>
+  <text x="330" y="570" class="label">Amazon API Gateway</text>
+  <text x="330" y="585" class="sub">HTTP API: /estimate,</text>
+  <text x="330" y="599" class="sub">/compare, /stations</text>
 
-  <!-- API Lambda -->
-  <g transform="translate(488,440)">
-    <rect width="64" height="64" rx="6" fill="#ed7100"/>
-    <path d="M20 50 L31 28 M24 16 h6 l16 34 h4" class="glyph"/>
-  </g>
-  <text x="520" y="522" class="label">AWS Lambda: api</text>
-  <text x="520" y="537" class="sub">Python 3.12 · estimate,</text>
-  <text x="520" y="551" class="sub">best window, compare</text>
-
-  <!-- EventBridge Scheduler -->
-  <g transform="translate(488,108)">
+  <!-- EventBridge Scheduler (c2, r1) -->
+  <g transform="translate(508,108)">
     <rect width="64" height="64" rx="6" fill="#e7157b"/>
     <circle cx="32" cy="32" r="17" class="glyph"/>
     <path d="M32 21 V32 L40 37" class="glyph"/>
   </g>
-  <text x="520" y="190" class="label">Amazon EventBridge</text>
-  <text x="520" y="205" class="sub">Scheduler: hourly at :45 IST</text>
+  <text x="540" y="190" class="label">Amazon EventBridge</text>
+  <text x="540" y="205" class="sub">Scheduler: hourly at :45 IST</text>
 
-  <!-- Collector Lambda -->
-  <g transform="translate(688,108)">
-    <rect width="64" height="64" rx="6" fill="#ed7100"/>
-    <path d="M20 50 L31 28 M24 16 h6 l16 34 h4" class="glyph"/>
-  </g>
-  <text x="720" y="190" class="label">AWS Lambda: collector</text>
-  <text x="720" y="205" class="sub">Python 3.12</text>
-
-  <!-- S3 -->
-  <g transform="translate(508,300)">
+  <!-- S3 (c2, r2) -->
+  <g transform="translate(508,304)">
     <rect width="64" height="64" rx="6" fill="#7aa116"/>
     <ellipse cx="32" cy="20" rx="16" ry="5" class="glyph"/>
     <path d="M16 20 L20 46 q12 6 24 0 L48 20" class="glyph"/>
   </g>
-  <text x="540" y="382" class="label">Amazon S3</text>
-  <text x="540" y="397" class="sub">raw snapshots, latest.json</text>
+  <text x="540" y="386" class="label">Amazon S3</text>
+  <text x="540" y="401" class="sub">raw snapshots, latest.json</text>
 
-  <!-- DynamoDB -->
-  <g transform="translate(788,300)">
+  <!-- API Lambda (c2, r3) -->
+  <g transform="translate(508,488)">
+    <rect width="64" height="64" rx="6" fill="#ed7100"/>
+    <path d="M20 50 L31 28 M24 16 h6 l16 34 h4" class="glyph"/>
+  </g>
+  <text x="540" y="570" class="label">AWS Lambda: api</text>
+  <text x="540" y="585" class="sub">Python 3.12: estimate,</text>
+  <text x="540" y="599" class="sub">best window, compare</text>
+
+  <!-- Collector Lambda (c3, r1) -->
+  <g transform="translate(728,108)">
+    <rect width="64" height="64" rx="6" fill="#ed7100"/>
+    <path d="M20 50 L31 28 M24 16 h6 l16 34 h4" class="glyph"/>
+  </g>
+  <text x="760" y="190" class="label">AWS Lambda: collector</text>
+  <text x="760" y="205" class="sub">Python 3.12</text>
+
+  <!-- DynamoDB (c3, r2) -->
+  <g transform="translate(728,304)">
     <rect width="64" height="64" rx="6" fill="#c925d1"/>
     <ellipse cx="32" cy="18" rx="15" ry="5" class="glyph"/>
     <path d="M17 18 v28 q15 8 30 0 v-28 M17 32 q15 8 30 0" class="glyph"/>
   </g>
-  <text x="820" y="382" class="label">Amazon DynamoDB</text>
-  <text x="820" y="397" class="sub">one item per station-hour</text>
+  <text x="760" y="386" class="label">Amazon DynamoDB</text>
+  <text x="760" y="401" class="sub">one item per station-hour</text>
 
-  <!-- CloudWatch -->
-  <g transform="translate(788,470)">
+  <!-- CloudWatch (c4, r2) -->
+  <g transform="translate(868,304)">
     <rect width="64" height="64" rx="6" fill="#e7157b"/>
     <path d="M14 44 L24 34 L32 40 L46 22 M40 22 h6 v6" class="glyph"/>
   </g>
-  <text x="820" y="552" class="label">Amazon CloudWatch</text>
-  <text x="820" y="567" class="sub">logs for both functions</text>
+  <text x="900" y="386" class="label">Amazon CloudWatch</text>
+  <text x="900" y="401" class="sub">logs for both</text>
+  <text x="900" y="415" class="sub">functions</text>
 
-  <!-- External sources -->
-  <rect x="1012" y="66" width="172" height="572" fill="#f5f6f7" stroke="#aab7b8" stroke-width="1" stroke-dasharray="4 4"/>
-  <text x="1098" y="88" font-size="12" font-weight="700" fill="#545b64" text-anchor="middle">Public data (credited)</text>
-
+  <!-- data.gov.in -->
   <g transform="translate(1066,108)">
     <rect width="64" height="64" rx="6" fill="#545b64"/>
     <circle cx="32" cy="32" r="16" class="glyph"/>
@@ -134,56 +158,34 @@
   <text x="1098" y="205" class="sub">CPCB real-time AQI,</text>
   <text x="1098" y="219" class="sub">~570 stations</text>
 
-  <g transform="translate(1066,440)">
+  <!-- Open-Meteo -->
+  <g transform="translate(1066,500)">
     <rect width="64" height="64" rx="6" fill="#545b64"/>
     <path d="M18 42 h28 a8 8 0 0 0 0 -16 a12 12 0 0 0 -23 -2 a8 8 0 0 0 -5 18 z" class="glyph"/>
   </g>
-  <text x="1098" y="522" class="label">Open-Meteo</text>
-  <text x="1098" y="537" class="sub">air-quality forecast</text>
-  <text x="1098" y="551" class="sub">(CAMS), hourly shape</text>
+  <text x="1098" y="582" class="label">Open-Meteo</text>
+  <text x="1098" y="597" class="sub">air-quality forecast</text>
+  <text x="1098" y="611" class="sub">(CAMS), hourly shape</text>
 
-  <!-- Serving flow -->
-  <path d="M120 322 L284 148" class="flow"/>
-  <path d="M120 336 L284 296" class="flow"/>
-  <path d="M120 352 L284 470" class="flow"/>
-  <path d="M352 472 L484 472" class="flow"/>
-  <path d="M520 436 L520 406" class="flow"/>
-  <path d="M552 460 L786 360" class="flow"/>
-  <path d="M556 494 L626 494 Q646 494 646 514 L646 590 Q646 610 666 610 L1040 610 Q1098 610 1098 560" class="flow-ext"/>
+  <!-- ===== Step numbers, on straight runs ===== -->
+  <g class="step"><circle cx="190" cy="140" r="12"/><text x="190" y="140">1</text></g>
+  <g class="step"><circle cx="250" cy="336" r="12"/><text x="250" y="336">2</text></g>
+  <g class="step"><circle cx="250" cy="520" r="12"/><text x="250" y="520">3</text></g>
+  <g class="step"><circle cx="434" cy="520" r="12"/><text x="434" y="520">4</text></g>
+  <g class="step"><circle cx="540" cy="449" r="12"/><text x="540" y="449">5</text></g>
+  <g class="step"><circle cx="666" cy="508" r="12"/><text x="666" y="508">5</text></g>
+  <g class="step"><circle cx="900" cy="532" r="12"/><text x="900" y="532">6</text></g>
+  <g class="step"><circle cx="648" cy="140" r="12"/><text x="648" y="140">A</text></g>
+  <g class="step"><circle cx="928" cy="140" r="12"/><text x="928" y="140">B</text></g>
+  <g class="step"><circle cx="642" cy="250" r="12"/><text x="642" y="250">C</text></g>
+  <g class="step"><circle cx="776" cy="258" r="12"/><text x="776" y="258">C</text></g>
 
-  <!-- Collection flow -->
-  <path d="M552 140 L684 140" class="flow"/>
-  <path d="M752 128 L1062 128" class="flow-ext"/>
-  <path d="M700 214 L576 300" class="flow"/>
-  <path d="M740 214 L806 296" class="flow"/>
-
-  <!-- Logs -->
-  <path d="M752 160 Q900 230 870 466" class="logs"/>
-  <path d="M556 470 Q700 440 784 494" class="logs"/>
-
-  <!-- Step numbers -->
-  <g class="step"><circle cx="196" cy="226" r="11"/><text x="196" y="226">1</text></g>
-  <g class="step"><circle cx="204" cy="304" r="11"/><text x="204" y="304">2</text></g>
-  <g class="step"><circle cx="200" cy="400" r="11"/><text x="200" y="400">3</text></g>
-  <g class="step"><circle cx="418" cy="458" r="11"/><text x="418" y="458">4</text></g>
-  <g class="step"><circle cx="500" cy="421" r="11"/><text x="500" y="421">5</text></g>
-  <g class="step"><circle cx="700" cy="420" r="11"/><text x="700" y="420">5</text></g>
-  <g class="step"><circle cx="900" cy="610" r="11"/><text x="900" y="610">6</text></g>
-  <g class="step"><circle cx="618" cy="126" r="11"/><text x="618" y="126">A</text></g>
-  <g class="step"><circle cx="906" cy="114" r="11"/><text x="906" y="114">B</text></g>
-  <g class="step"><circle cx="630" cy="252" r="11"/><text x="630" y="252">C</text></g>
-  <g class="step"><circle cx="783" cy="252" r="11"/><text x="783" y="252">C</text></g>
-
-  <!-- Legend -->
-  <g font-size="11" fill="#232f3e">
-    <text x="24" y="560" font-weight="700">Serving a request</text>
-    <text x="24" y="576">1 Load the app · 2 Map tiles</text>
-    <text x="24" y="591">3 Call the API · 4 Invoke</text>
-    <text x="24" y="606">5 Read latest + history</text>
-    <text x="24" y="621">6 Forecast (cached 30 min)</text>
-    <text x="24" y="470" font-weight="700">Every hour</text>
-    <text x="24" y="486">A Schedule fires</text>
-    <text x="24" y="501">B Fetch CPCB readings</text>
-    <text x="24" y="516">C Store raw, latest, history</text>
-  </g>
+  <!-- ===== Legend ===== -->
+  <text x="180" y="690" class="legend" font-weight="700">Serving a request</text>
+  <text x="180" y="708" class="legend">1 Load the app · 2 Map tiles · 3 Call the API · 4 Invoke</text>
+  <text x="180" y="726" class="legend">5 Read latest readings and station history · 6 Forecast shape (cached 30 min)</text>
+  <text x="700" y="690" class="legend" font-weight="700">Every hour</text>
+  <text x="700" y="708" class="legend">A Schedule fires · B Fetch CPCB readings</text>
+  <text x="700" y="726" class="legend">C Store raw snapshot, latest.json and history</text>
+  <text x="700" y="744" class="legend" fill="#545b64">Dashed: calls to public APIs outside AWS</text>
 </svg>
