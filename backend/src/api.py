@@ -161,8 +161,8 @@ def handler(event: dict, context: object) -> dict:
             return respond(200, REPLAYS, max_age=300)
         at = replay_time(q.get("at"))
         now = at or datetime.now(IST)
-        # A replayed hour never changes, so it can be cached for a day.
-        live_age = lambda seconds: 86400 if at else seconds  # noqa: E731
+        # A replayed hour never changes, but the response shape can: cache it for 10 minutes.
+        live_age = lambda seconds: 600 if at else seconds  # noqa: E731
         if path == "/stations":
             return respond(200, stations_list(stations_for(at), now), max_age=live_age(300))
         if path == "/estimate":
