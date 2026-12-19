@@ -68,7 +68,8 @@ const en = {
   measured: "Measured",
   forecast: "Forecast",
   bestWindow: (w: string) => `Best window (${w})`,
-  forecastNote: "The forecast for the rest of today follows the usual winter pattern for this area, so treat it as a guide.",
+  forecastNote:
+    "The forecast for the rest of today follows the usual winter pattern for this area, so treat it as a guide.",
   forecastNoteOpenMeteo:
     "The hours ahead follow the Open-Meteo air-quality forecast, matched to what nearby stations measured. Treat it as a guide.",
   noWindow: "No clean daylight window in the next 24 hours.",
@@ -83,16 +84,19 @@ const en = {
     "Our estimate blends these stations. Closer and fresher stations count for more; old or stuck ones count for less.",
   reported: "Reported",
   countedFor: (pct: number) => `Counted for ${pct}%`,
-  flag: { stale: "Old data", stuck: "Stuck sensor", far: "Far away", patchy: "Reports on and off" } as Record<string, string>,
+  flag: { stale: "Old data", stuck: "Stuck sensor", far: "Far away", patchy: "Reports on and off" } as Record<
+    string,
+    string
+  >,
   unitsNote: "PM2.5 and PM10 are CPCB's AQI sub-indices (24-hour average), not µg/m³.",
   evidence: "Evidence",
   noEvidence: "No station details came with this estimate.",
 
-
   mapLabel: "Map of the air-quality stations behind this answer",
   mapLegendStation: "Station, coloured by its AQI",
   mapLegendWeak: "Dashed: the nearest reading is far away or old",
-  mapFarTag: (km: number, hours: number) => (hours >= 2 ? `nearest station ${km} km · ${hours} h old` : `nearest station ${km} km away`),
+  mapFarTag: (km: number, hours: number) =>
+    hours >= 2 ? `nearest station ${km} km · ${hours} h old` : `nearest station ${km} km away`,
   mapTapHint: "Tap the map to check any spot.",
   mapPicked: "Spot on the map",
   mapPickedN: (n: number) => `Map spot ${n}`,
@@ -104,6 +108,16 @@ const en = {
   netUpdated: (clock: string) => `newest reading ${clock}`,
   netLoading: "Checking the station network…",
   netLow: "The CPCB feed is thin right now, so more answers are guesses.",
+  replayPick: "Replay a recorded hour",
+  replayPickThin: "See a recorded hour with the full feed",
+  replayLive: "Live",
+  replayBadge: "Recorded",
+  replayTitle: (when: string) => `Replay: ${when}`,
+  replayBody:
+    "Every answer below is what Saans worked out from the readings it had collected by then. Station ages and the network line count from that hour.",
+  replayHindsight:
+    "The forecast for the hours after it comes from today's copy of the model, so it knows what happened next.",
+  replayBack: "Back to live",
   guideTitle: "How to read this",
   guideConfidence: "How sure we are",
   guideHigh: "Several nearby stations reported in the last 2 hours and agree.",
@@ -145,16 +159,19 @@ const en = {
   expected: "expected",
   recHindi: (ground: string, w: string, cat: string, aqi: number) => `${ground}, ${w}: expected ${cat} (${aqi}).`,
   guessNote: "This pick rests on weak data. Read the ground cards before you book it.",
-  noRecommendation: "None of these grounds has a clean daylight slot in the next 24 hours. Consider practising indoors.",
+  noRecommendation:
+    "None of these grounds has a clean daylight slot in the next 24 hours. Consider practising indoors.",
   stripTitle: "Next 24 hours, daylight",
-  stripCaption: "One square per hour, coloured by expected AQI. A hatched row is a guess: that ground's nearest stations are far away or their readings are old.",
+  stripCaption:
+    "One square per hour, coloured by expected AQI. A hatched row is a guess: that ground's nearest stations are far away or their readings are old.",
   stripTableLabel: "Expected AQI per hour at each ground",
   today: "Today",
   tomorrow: "Tomorrow",
   legendPlay: "Recommended slot",
   legendGuess: "Guess (weak data)",
   legendBest: "Best slot at that ground",
-  stripCaptionMobile: "One row per hour, with the expected AQI in each square. A hatched column is a guess: that ground's nearest stations are far away or their readings are old.",
+  stripCaptionMobile:
+    "One row per hour, with the expected AQI in each square. A hatched column is a guess: that ground's nearest stations are far away or their readings are old.",
   scaleTitle: "What the colours mean (India's National AQI)",
   scaleMeaning: {
     Good: "Little or no risk",
@@ -174,8 +191,7 @@ const en = {
   groundErrorTitle: "No usable station near this ground",
   recommended: "Recommended",
   aboutData: "About the data",
-  aboutBefore:
-    "Readings come from the Central Pollution Control Board (CPCB) real-time air-quality feed, published on",
+  aboutBefore: "Readings come from the Central Pollution Control Board (CPCB) real-time air-quality feed, published on",
   aboutAfter:
     "under the Government Open Data License – India. Saans estimates air quality for your spot by blending nearby stations by distance and freshness. The headline number is an estimated AQI based on PM2.5 and PM10 only, using India's National AQI scale; the official AQI uses at least three pollutants. The hourly forecast comes from Open-Meteo (CAMS data, CC BY 4.0).",
   notMedical: "Not medical advice.",
@@ -253,7 +269,8 @@ const hi: Dict = {
   forecast: "पूर्वानुमान",
   bestWindow: (w) => `सबसे अच्छा समय (${w})`,
   forecastNote: "आज के बाकी समय का पूर्वानुमान इस इलाके के सर्दियों के आम पैटर्न पर आधारित है, इसे मोटा अंदाज़ा मानें।",
-  forecastNoteOpenMeteo: "आगे के घंटे Open-Meteo के एयर-क्वालिटी पूर्वानुमान पर आधारित हैं, आस-पास के स्टेशनों की माप से मिलाकर। इसे मोटा अंदाज़ा मानें।",
+  forecastNoteOpenMeteo:
+    "आगे के घंटे Open-Meteo के एयर-क्वालिटी पूर्वानुमान पर आधारित हैं, आस-पास के स्टेशनों की माप से मिलाकर। इसे मोटा अंदाज़ा मानें।",
   noWindow: "अगले 24 घंटे में दिन में कोई साफ़ समय नहीं।",
   noHistory: "इस जगह का अभी घंटेवार इतिहास नहीं है।",
   timelineSummary: (from, to, low, high, w) =>
@@ -262,15 +279,13 @@ const hi: Dict = {
 
   showEvidence: "सबूत देखें",
   stationsUsed: (n) => `(${n} स्टेशन इस्तेमाल हुए)`,
-  evidenceIntro:
-    "हमारा अनुमान इन स्टेशनों को मिलाकर बनता है। पास के और ताज़ा स्टेशन ज़्यादा गिने जाते हैं; पुराने या अटके हुए कम।",
+  evidenceIntro: "हमारा अनुमान इन स्टेशनों को मिलाकर बनता है। पास के और ताज़ा स्टेशन ज़्यादा गिने जाते हैं; पुराने या अटके हुए कम।",
   reported: "रिपोर्ट",
   countedFor: (pct) => `${pct}% गिना गया`,
   flag: { stale: "पुराना डेटा", stuck: "अटका सेंसर", far: "दूर", patchy: "रुक-रुक कर रिपोर्ट" },
   unitsNote: "PM2.5 और PM10, CPCB के AQI सब-इंडेक्स हैं (24 घंटे का औसत), µg/m³ नहीं।",
   evidence: "सबूत",
   noEvidence: "इस अनुमान के साथ स्टेशनों की जानकारी नहीं आई।",
-
 
   mapLabel: "इस जवाब के पीछे के हवा-जाँच स्टेशनों का नक्शा",
   mapLegendStation: "स्टेशन, अपने AQI के रंग में",
@@ -287,6 +302,15 @@ const hi: Dict = {
   netUpdated: (clock: string) => `सबसे नई रीडिंग ${clock}`,
   netLoading: "स्टेशनों की जाँच हो रही है…",
   netLow: "अभी CPCB से कम रीडिंग आ रही हैं, इसलिए ज़्यादा जवाब अंदाज़े हैं।",
+  replayPick: "रिकॉर्ड किया हुआ घंटा दोबारा देखें",
+  replayPickThin: "पूरी फ़ीड वाला रिकॉर्ड किया हुआ घंटा देखें",
+  replayLive: "लाइव",
+  replayBadge: "रिकॉर्डेड",
+  replayTitle: (when: string) => `दोबारा देखें: ${when}`,
+  replayBody:
+    "नीचे हर जवाब वही है जो Saans ने उस समय तक जमा की गई रीडिंग से निकाला था। स्टेशन की रीडिंग कितनी पुरानी है, यह उसी घंटे से गिना गया है।",
+  replayHindsight: "उसके बाद के घंटों का अनुमान मॉडल की आज की कॉपी से है, इसलिए उसे पता है कि आगे क्या हुआ।",
+  replayBack: "लाइव पर वापस",
   guideTitle: "इसे कैसे पढ़ें",
   guideConfidence: "हमें कितना भरोसा है",
   guideHigh: "पास के कई स्टेशनों ने पिछले 2 घंटे में रीडिंग दी और वे मेल खाती हैं।",
@@ -330,14 +354,16 @@ const hi: Dict = {
   guessNote: "यह सुझाव कमज़ोर डेटा पर टिका है। मैदान बुक करने से पहले नीचे के कार्ड पढ़ें।",
   noRecommendation: "अगले 24 घंटे में इनमें से किसी मैदान पर दिन में साफ़ समय नहीं है। अंदर अभ्यास करने पर विचार करें।",
   stripTitle: "अगले 24 घंटे, दिन के समय",
-  stripCaption: "हर घंटे का एक खाना, अनुमानित AQI के रंग में। धारीदार पंक्ति अंदाज़ा है: उस मैदान के पास के स्टेशन दूर हैं या उनकी रीडिंग पुरानी है।",
+  stripCaption:
+    "हर घंटे का एक खाना, अनुमानित AQI के रंग में। धारीदार पंक्ति अंदाज़ा है: उस मैदान के पास के स्टेशन दूर हैं या उनकी रीडिंग पुरानी है।",
   stripTableLabel: "हर मैदान पर हर घंटे का अनुमानित AQI",
   today: "आज",
   tomorrow: "कल",
   legendPlay: "सुझाया गया समय",
   legendGuess: "अंदाज़ा (कमज़ोर डेटा)",
   legendBest: "उस मैदान का सबसे अच्छा समय",
-  stripCaptionMobile: "हर घंटे की एक पंक्ति, हर खाने में अनुमानित AQI। धारीदार कॉलम अंदाज़ा है: उस मैदान के पास के स्टेशन दूर हैं या उनकी रीडिंग पुरानी है।",
+  stripCaptionMobile:
+    "हर घंटे की एक पंक्ति, हर खाने में अनुमानित AQI। धारीदार कॉलम अंदाज़ा है: उस मैदान के पास के स्टेशन दूर हैं या उनकी रीडिंग पुरानी है।",
   scaleTitle: "रंगों का मतलब (भारत का राष्ट्रीय AQI)",
   scaleMeaning: {
     Good: "बहुत कम या कोई खतरा नहीं",

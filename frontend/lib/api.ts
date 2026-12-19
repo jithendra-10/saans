@@ -1,11 +1,13 @@
 /**
  * API client for the Saans backend (PRD §9).
  * When NEXT_PUBLIC_API_URL is empty, answers come from lib/mock.ts instead.
+ * During a replay (lib/replay.ts) every request asks for the recorded hour with `at=`.
  */
 import { groundsParam } from "./grounds";
 import { MOCK_STATIONS, mockCompare, mockEstimate } from "./mock";
 import type { Place } from "./places";
-import type { Activity, CompareResponse, EstimateResponse, StationsResponse } from "./types";
+import { replayAt } from "./replay";
+import type { Activity, CompareResponse, EstimateResponse, Replay, StationsResponse } from "./types";
 
 const API_URL = (process.env.NEXT_PUBLIC_API_URL ?? "").replace(/\/+$/, "");
 
@@ -50,6 +52,8 @@ async function errorMessage(res: Response): Promise<string> {
 }
 
 async function getJson<T>(path: string, signal?: AbortSignal): Promise<T> {
+  const at = replayAt();
+  if (at) path += `${path.includes("?") ? "&" : "?"}at=${encodeURIComponent(at)}`;
   let res: Response;
   try {
     res = await fetch(`${API_URL}${path}`, { signal, headers: { Accept: "application/json" } });
@@ -88,11 +92,7 @@ export async function getEstimate(
 }
 
 /** GET /compare?grounds=&activity=: the best ground and time (PRD §9). */
-export async function getCompare(
-  grounds: Place[],
-  activity: Activity,
-  signal?: AbortSignal,
-): Promise<CompareResponse> {
+export async function getCompare(grounds: Place[], activity: Activity, signal?: AbortSignal): Promise<CompareResponse> {
   if (usingMock) {
     await wait(600, signal);
     return mockCompare(grounds, activity);
@@ -108,4 +108,12 @@ export async function getStations(signal?: AbortSignal): Promise<StationsRespons
     return MOCK_STATIONS;
   }
   return getJson<StationsResponse>("/stations", signal);
+}
+
+/** GET /replays: the recorded hours a replay can show. None in demo mode. */
+export async function getReplays(signal?: AbortSignal): Promise<Replay[]> {
+  if (usingMock) return [];
+  return fetch(`${API_URL}/replays`, { signal, headers: { Accept: "application/json" } }).then((r) =>
+    r.ok ? (r.json() as Promise<Replay[]>) : [],
+  );
 }

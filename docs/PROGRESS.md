@@ -144,3 +144,9 @@ The running log of what's done, what's next and what's blocking us. Update it wh
 - Wide screens: the empty space under the controls now holds "How to read this" (what High/Medium/Low confidence mean, and the AQI colour key).
 - With an odd number of grounds the last card spans both columns, with its reason and numbers side by side.
 - Map: tap a station for its AQI, PM2.5/PM10 and when it last reported; readings older than 2 hours are faded; in Plan practice, tap anywhere to add that spot as a ground.
+
+### 19 Dec, late morning: replay a recorded hour
+- The CPCB feed was still down (0–6 of 543 stations an hour since about 22:00 IST on 18 Dec), so the demo could not rely on the live feed.
+- Backend: every route takes `?at=` for a listed recorded hour (`GET /replays`): Fri 18 Dec 5 pm and 9 pm, both with ~545 fresh stations. Answers are rebuilt from our own raw S3 snapshots and DynamoDB history up to that hour. Tests: 35 passed.
+- Frontend: header chips switch between Live and the recorded hours (bolder when the live feed is thin); a "Recorded" banner explains what a replay shows, including that later forecast hours carry hindsight; "Back to live". The hour is in the address, so a replay link can be shared.
+- At Fri 5 pm the brief's hard case shows clearly: JNU and IIT Delhi are well measured (5 stations within 2–5 km), while IIT Roorkee is a low-confidence guess from a station 44 km away.

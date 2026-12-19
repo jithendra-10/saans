@@ -3,6 +3,8 @@
 import { useEffect, useState } from "react";
 import { ApiError, getEstimate, usingMock } from "@/lib/api";
 import { clockLabel, dayLabel, timeLabel } from "@/lib/format";
+import type { Lang } from "@/lib/i18n";
+import { replayHref, useReplayAt, useReplays } from "@/lib/replay";
 import { networkStatus, useStations } from "@/lib/stations";
 import { DEMO_PLACES, placeLabel, type Place } from "@/lib/places";
 import type { Activity, EstimateResponse } from "@/lib/types";
@@ -67,7 +69,10 @@ function AppShell() {
           </div>
           <div className="mt-3 flex flex-col gap-2 lg:flex-row lg:items-end lg:justify-between lg:gap-8">
             <p className="max-w-xl text-pretty text-surface/85">{t.tagline}</p>
-            <NetworkStatus />
+            <div className="grid gap-2 lg:justify-items-end">
+              <NetworkStatus />
+              <ReplayPicker />
+            </div>
           </div>
           {usingMock && (
             <p className="mt-2 inline-block rounded bg-amber-100 px-2 py-0.5 text-xs font-medium text-amber-900">
@@ -96,6 +101,7 @@ function AppShell() {
         </div>
       </header>
       <main className="mx-auto w-full max-w-6xl flex-1 px-4 pb-10 pt-6 sm:px-6">
+        <ReplayBanner />
         <div id={`panel-${tab}`} role="tabpanel" aria-labelledby={`tab-${tab}`}>
           {tab === "plan" ? <PracticePlanner /> : <SpotScreen />}
         </div>
@@ -124,6 +130,91 @@ function NetworkStatus() {
       </p>
       {thin && <p className="mt-0.5 text-surface/65">{t.netLow}</p>}
     </div>
+  );
+}
+
+/** Live, or one of the recorded hours with a full feed. Links, so each choice is a fresh page for that hour. */
+function ReplayPicker() {
+  const { t, lang } = useLang();
+  const replays = useReplays();
+  const at = useReplayAt();
+  const stations = useStations();
+  if (replays.length === 0) return null;
+  const thin =
+    !at &&
+    stations !== null &&
+    stations.length > 0 &&
+    (() => {
+      const { fresh, total } = networkStatus(stations);
+      return fresh < total / 2;
+    })();
+  const options = [{ id: null, label: t.replayLive }, ...replays];
+  return (
+    <nav aria-label={t.replayPick} className="flex flex-wrap items-center gap-1.5 text-xs lg:justify-end">
+      <span className={thin ? "font-semibold text-surface" : "text-surface/70"}>
+        {thin ? t.replayPickThin : t.replayPick}:
+      </span>
+      {options.map((o) => {
+        const current = o.id === at;
+        return (
+          <a
+            key={o.id ?? "live"}
+            href={replayHref(o.id)}
+            aria-current={current ? "page" : undefined}
+            className={`inline-flex min-h-8 items-center gap-1.5 rounded-full border px-2.5 font-medium tabular-nums transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-surface ${
+              current
+                ? "border-surface bg-surface text-ink"
+                : "border-white/30 text-surface/85 hover:bg-white/10 hover:text-surface"
+            }`}
+          >
+            {o.id === null && (
+              <span
+                aria-hidden
+                className={`size-1.5 rounded-full ${current ? "bg-aqi-satisfactory" : "bg-surface/60"}`}
+              />
+            )}
+            {o.id === null ? o.label : replayName(o.id, lang)}
+          </a>
+        );
+      })}
+    </nav>
+  );
+}
+
+/** "18 Dec, 5 pm" / "18 दिस, शाम 5 बजे" for a replay id ("2026-12-18T17:00", IST). */
+function replayName(id: string, lang: Lang): string {
+  return `${dayLabel(id, lang)}, ${clockLabel(id, lang)}`;
+}
+
+/** Says plainly that the page shows a recorded hour, what that means, and how to get back. */
+function ReplayBanner() {
+  const { t, lang } = useLang();
+  const at = useReplayAt();
+  if (!at) return null;
+  const label = replayName(at, lang);
+  return (
+    <section
+      aria-label={t.replayBadge}
+      className="mb-6 flex flex-col gap-3 rounded-xl border border-clay/40 bg-clay-soft px-4 py-3 text-clay-ink sm:flex-row sm:items-center sm:justify-between"
+    >
+      <div className="grid gap-1">
+        <p className="flex flex-wrap items-center gap-2">
+          <span className="rounded bg-clay-ink px-1.5 py-0.5 text-[11px] font-bold uppercase tracking-wider text-clay-soft">
+            {t.replayBadge}
+          </span>
+          <span className="font-semibold">{t.replayTitle(label)}</span>
+        </p>
+        <p className="max-w-3xl text-pretty text-sm">
+          {t.replayBody} {t.replayHindsight}
+        </p>
+      </div>
+      <a
+        href={replayHref(null)}
+        className="inline-flex min-h-11 shrink-0 items-center justify-center rounded-lg border border-clay-ink/30 bg-surface px-4 text-sm font-semibold text-clay-ink hover:bg-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-clay-ink"
+      >
+        {t.replayBack}
+      </a>
+    </section>
   );
 }
 
