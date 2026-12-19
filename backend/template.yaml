@@ -132,6 +132,12 @@ Resources:
             ApiId: !Ref HttpApi
             Path: /stations
             Method: GET
+        Replays:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref HttpApi
+            Path: /replays
+            Method: GET
 
 Outputs:
   ApiUrl:
