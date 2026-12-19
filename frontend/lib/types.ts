@@ -20,6 +20,8 @@ export interface Location {
   lon: number;
 }
 
+export type ReadingSource = "cpcb" | "openaq";
+
 /** One station that fed the estimate (PRD §8.2 step 4). */
 export interface EvidenceStation {
   station: string;
@@ -32,6 +34,8 @@ export interface EvidenceStation {
   weight: number;
   /** When the station last reported (IST). */
   observed_at: IsoTime;
+  /** Where the reading came from: CPCB's feed on data.gov.in, or OpenAQ when that feed is behind. */
+  source?: ReadingSource;
   /** "stale" (> 2 h old), "stuck", "far" (> 25 km). */
   flags: string[];
 }
@@ -108,6 +112,7 @@ export interface GroundStation {
   distance_km: number;
   age_hours: number;
   last_reported: IsoTime;
+  source?: ReadingSource;
   /** Hours this station reported out of the hours we collected in the last 24 h; null if unknown. */
   reported_hours: number | null;
   checked_hours: number;
@@ -177,6 +182,7 @@ export interface StationReading {
   lon: number;
   observed_at: IsoTime;
   age_hours: number;
+  source?: ReadingSource;
   aqi: number;
   category: AqiCategory;
   pm25: number | null;

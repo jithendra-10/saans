@@ -40,6 +40,7 @@ interface StationProps {
   category: string;
   observed_at: string;
   age_hours: number;
+  source: string;
   pm25: number;
   pm10: number;
 }
@@ -75,6 +76,7 @@ function stationCard(p: StationProps, { t, lang }: Strings): HTMLElement {
       t.stationReported(clockLabel(p.observed_at, lang), ageLabel(p.age_hours, lang)),
     ),
   );
+  if (p.source === "openaq") root.append(el("p", "text-xs text-muted", t.viaOpenAq));
   const pm = [p.pm25 >= 0 ? `PM2.5 ${Math.round(p.pm25)}` : "", p.pm10 >= 0 ? `PM10 ${Math.round(p.pm10)}` : ""]
     .filter(Boolean)
     .join(" · ");
@@ -253,6 +255,7 @@ export function AirMap({
             category: st.category,
             observed_at: st.observed_at,
             age_hours: st.age_hours,
+            source: st.source ?? "cpcb",
             pm25: st.pm25 ?? -1,
             pm10: st.pm10 ?? -1,
           },
