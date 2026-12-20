@@ -26,7 +26,7 @@ export function GroundCard({
 
   if (ground.error !== null) {
     return (
-      <article className="rounded-2xl bg-surface p-4 shadow-sm ring-1 ring-line">
+      <article className="rounded-2xl bg-surface p-4 shadow-card ring-1 ring-line">
         <h4 className="text-lg font-semibold">{name}</h4>
         <p className="mt-1 font-medium">{t.groundErrorTitle}</p>
         <p className="mt-1 text-sm text-muted">{ground.error}</p>
@@ -37,7 +37,7 @@ export function GroundCard({
   const win = ground.best_window;
   return (
     <article
-      className={`rounded-2xl bg-surface p-4 shadow-sm ring-1 ${recommended ? "ring-2 ring-clay" : "ring-line"}`}
+      className={`rounded-2xl bg-surface p-4 shadow-card ring-1 ${recommended ? "ring-2 ring-clay" : "ring-line"}`}
     >
       <div className="flex flex-wrap items-start justify-between gap-2">
         <h4 className="text-lg font-semibold leading-tight">

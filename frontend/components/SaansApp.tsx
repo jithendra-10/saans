@@ -49,7 +49,7 @@ function AppShell() {
   ];
   return (
     <>
-      <header className="bg-ink text-surface">
+      <header className="header-band text-surface">
         <div className="mx-auto w-full max-w-6xl px-4 pt-6 sm:px-6">
           <div className="flex items-start justify-between gap-3">
             <h1 className="flex items-center gap-3 font-display text-5xl font-extrabold uppercase leading-none tracking-tight">
@@ -68,7 +68,7 @@ function AppShell() {
             <LangToggle />
           </div>
           <div className="mt-3 flex flex-col gap-2 lg:flex-row lg:items-end lg:justify-between lg:gap-8">
-            <p className="max-w-xl text-pretty text-surface/85">{t.tagline}</p>
+            <p className="max-w-xl text-pretty text-lg leading-snug text-surface/90">{t.tagline}</p>
             <div className="grid gap-2 lg:justify-items-end">
               <NetworkStatus />
               <ReplayPicker />
@@ -268,8 +268,10 @@ function SpotScreen() {
   return (
     <div className="grid gap-5 lg:grid-cols-[minmax(0,22rem)_minmax(0,1fr)] lg:items-start lg:gap-8">
       <div className="grid gap-5">
-        <LocationPicker value={place} onChange={setPlace} />
-        <ActivityPicker value={activity} onChange={setActivity} />
+        <div className="grid gap-5 rounded-2xl bg-surface p-4 shadow-card ring-1 ring-line sm:p-5">
+          <LocationPicker value={place} onChange={setPlace} />
+          <ActivityPicker value={activity} onChange={setActivity} />
+        </div>
         <ReadingGuide />
       </div>
       <div className="min-w-0">

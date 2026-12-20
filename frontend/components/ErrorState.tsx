@@ -28,7 +28,7 @@ export function ErrorState({ error, onRetry }: { error: ApiError; onRetry: () =>
   }
 
   return (
-    <div role="alert" className="rounded-2xl bg-surface p-5 shadow-sm ring-1 ring-line">
+    <div role="alert" className="rounded-2xl bg-surface p-5 shadow-card ring-1 ring-line">
       <p className="text-lg font-semibold">{title}</p>
       <p className="mt-1 text-muted">{body}</p>
       {canRetry && (

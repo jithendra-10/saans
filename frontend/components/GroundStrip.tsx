@@ -65,7 +65,7 @@ export function GroundStrip({
   const dayName = (date: string) => (date === generatedAt.slice(0, 10) ? t.today : t.tomorrow);
 
   return (
-    <section aria-labelledby="strip-heading" className="rounded-2xl bg-surface p-4 shadow-sm ring-1 ring-line sm:p-5">
+    <section aria-labelledby="strip-heading" className="rounded-2xl bg-surface p-4 shadow-card ring-1 ring-line sm:p-5">
       <h3 id="strip-heading" className="font-semibold">
         {t.stripTitle}
       </h3>
