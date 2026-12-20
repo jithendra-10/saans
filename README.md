@@ -62,6 +62,8 @@ All screenshots show the recorded 9 pm hour on 18 Dec (`?replay=2026-12-18T21:00
 
 ![Saans architecture on AWS](docs/architecture.svg)
 
+*The diagram is animated: orange dots follow the hourly collection (A → B → C), teal dots follow one request from the browser (1 → 6). The OpenAQ fallback joins step B.*
+
 Everything runs in one AWS SAM stack in `ap-southeast-2` (Sydney). It is pay-per-use, with no servers to manage.
 
 | Step | What happens | AWS service | Where |

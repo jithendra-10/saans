@@ -8,10 +8,14 @@
       .label { font-size: 13px; font-weight: 700; fill: #232f3e; text-anchor: middle; }
       .sub { font-size: 11px; fill: #545b64; text-anchor: middle; }
       .flow { stroke: #232f3e; stroke-width: 2; fill: none; marker-end: url(#arrow); stroke-linejoin: round; }
-      .ext { stroke-dasharray: 6 4; }
       .step circle { fill: #232f3e; stroke: #fff; stroke-width: 2; }
       .step text { font-size: 12px; font-weight: 700; fill: #fff; text-anchor: middle; dominant-baseline: central; }
       .glyph { fill: none; stroke: #fff; stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; }
+      .flow { stroke-dasharray: 9 5; animation: flow 0.9s linear infinite; }
+      .ext { stroke-dasharray: 3 5; animation-duration: 1.4s; }
+      @keyframes flow { to { stroke-dashoffset: -14; } }
+      .dot { stroke: #fff; stroke-width: 2; }
+      @media (prefers-reduced-motion: reduce) { .flow { animation: none; } .dot { display: none; } }
       .legend { font-size: 12px; fill: #232f3e; }
     </style>
   </defs>
@@ -53,10 +57,62 @@
   <path d="M572 140 H724" class="flow"/>
   <!-- B Collector → data.gov.in -->
   <path d="M792 140 H1062" class="flow ext"/>
+  <!-- B Collector → OpenAQ (fallback for stale stations) -->
+  <path d="M792 160 H980 V282 H1062" class="flow ext"/>
   <!-- C Collector → S3 -->
   <path d="M744 214 V250 H540 V300" class="flow"/>
   <!-- C Collector → DynamoDB -->
   <path d="M776 214 V300" class="flow"/>
+
+  <!-- ===== Travelling dots: every hour (orange), serving a request (teal) ===== -->
+  <circle r="7" class="dot" fill="#ff9900" opacity="0">
+    <animateMotion dur="6.0s" repeatCount="indefinite" path="M572 140 H724" keyPoints="0;0;1;1" keyTimes="0;0.000;0.150;1" calcMode="linear"/>
+    <animate attributeName="opacity" dur="6.0s" repeatCount="indefinite" values="0;0;1;1;0;0" keyTimes="0;0.000;0.010;0.140;0.150;1"/>
+  </circle>
+  <circle r="7" class="dot" fill="#ff9900" opacity="0">
+    <animateMotion dur="6.0s" repeatCount="indefinite" path="M792 140 H1062" keyPoints="0;0;1;1" keyTimes="0;0.150;0.300;1" calcMode="linear"/>
+    <animate attributeName="opacity" dur="6.0s" repeatCount="indefinite" values="0;0;1;1;0;0" keyTimes="0;0.150;0.160;0.290;0.300;1"/>
+  </circle>
+  <circle r="7" class="dot" fill="#ff9900" opacity="0">
+    <animateMotion dur="6.0s" repeatCount="indefinite" path="M792 160 H980 V282 H1062" keyPoints="0;0;1;1" keyTimes="0;0.150;0.300;1" calcMode="linear"/>
+    <animate attributeName="opacity" dur="6.0s" repeatCount="indefinite" values="0;0;1;1;0;0" keyTimes="0;0.150;0.160;0.290;0.300;1"/>
+  </circle>
+  <circle r="7" class="dot" fill="#ff9900" opacity="0">
+    <animateMotion dur="6.0s" repeatCount="indefinite" path="M744 214 V250 H540 V300" keyPoints="0;0;1;1" keyTimes="0;0.333;0.483;1" calcMode="linear"/>
+    <animate attributeName="opacity" dur="6.0s" repeatCount="indefinite" values="0;0;1;1;0;0" keyTimes="0;0.333;0.343;0.473;0.483;1"/>
+  </circle>
+  <circle r="7" class="dot" fill="#ff9900" opacity="0">
+    <animateMotion dur="6.0s" repeatCount="indefinite" path="M776 214 V300" keyPoints="0;0;1;1" keyTimes="0;0.333;0.483;1" calcMode="linear"/>
+    <animate attributeName="opacity" dur="6.0s" repeatCount="indefinite" values="0;0;1;1;0;0" keyTimes="0;0.333;0.343;0.473;0.483;1"/>
+  </circle>
+  <circle r="7" class="dot" fill="#00a4a6" opacity="0">
+    <animateMotion dur="6.0s" repeatCount="indefinite" path="M76 300 V140 H294" keyPoints="0;0;1;1" keyTimes="0;0.500;0.650;1" calcMode="linear"/>
+    <animate attributeName="opacity" dur="6.0s" repeatCount="indefinite" values="0;0;1;1;0;0" keyTimes="0;0.500;0.510;0.640;0.650;1"/>
+  </circle>
+  <circle r="7" class="dot" fill="#00a4a6" opacity="0">
+    <animateMotion dur="6.0s" repeatCount="indefinite" path="M112 336 H294" keyPoints="0;0;1;1" keyTimes="0;0.500;0.650;1" calcMode="linear"/>
+    <animate attributeName="opacity" dur="6.0s" repeatCount="indefinite" values="0;0;1;1;0;0" keyTimes="0;0.500;0.510;0.640;0.650;1"/>
+  </circle>
+  <circle r="7" class="dot" fill="#00a4a6" opacity="0">
+    <animateMotion dur="6.0s" repeatCount="indefinite" path="M112 360 H150 V520 H294" keyPoints="0;0;1;1" keyTimes="0;0.500;0.650;1" calcMode="linear"/>
+    <animate attributeName="opacity" dur="6.0s" repeatCount="indefinite" values="0;0;1;1;0;0" keyTimes="0;0.500;0.510;0.640;0.650;1"/>
+  </circle>
+  <circle r="7" class="dot" fill="#00a4a6" opacity="0">
+    <animateMotion dur="6.0s" repeatCount="indefinite" path="M362 520 H504" keyPoints="0;0;1;1" keyTimes="0;0.667;0.817;1" calcMode="linear"/>
+    <animate attributeName="opacity" dur="6.0s" repeatCount="indefinite" values="0;0;1;1;0;0" keyTimes="0;0.667;0.677;0.807;0.817;1"/>
+  </circle>
+  <circle r="7" class="dot" fill="#00a4a6" opacity="0">
+    <animateMotion dur="6.0s" repeatCount="indefinite" path="M540 488 V410" keyPoints="0;0;1;1" keyTimes="0;0.800;0.950;1" calcMode="linear"/>
+    <animate attributeName="opacity" dur="6.0s" repeatCount="indefinite" values="0;0;1;1;0;0" keyTimes="0;0.800;0.810;0.940;0.950;1"/>
+  </circle>
+  <circle r="7" class="dot" fill="#00a4a6" opacity="0">
+    <animateMotion dur="6.0s" repeatCount="indefinite" path="M572 508 H760 V410" keyPoints="0;0;1;1" keyTimes="0;0.800;0.950;1" calcMode="linear"/>
+    <animate attributeName="opacity" dur="6.0s" repeatCount="indefinite" values="0;0;1;1;0;0" keyTimes="0;0.800;0.810;0.940;0.950;1"/>
+  </circle>
+  <circle r="7" class="dot" fill="#00a4a6" opacity="0">
+    <animateMotion dur="6.0s" repeatCount="indefinite" path="M572 532 H1062" keyPoints="0;0;1;1" keyTimes="0;0.800;0.950;1" calcMode="linear"/>
+    <animate attributeName="opacity" dur="6.0s" repeatCount="indefinite" values="0;0;1;1;0;0" keyTimes="0;0.800;0.810;0.940;0.950;1"/>
+  </circle>
 
   <!-- ===== Services ===== -->
   <!-- Users -->
@@ -158,6 +214,16 @@
   <text x="1098" y="205" class="sub">CPCB real-time AQI,</text>
   <text x="1098" y="219" class="sub">~570 stations</text>
 
+  <!-- OpenAQ -->
+  <g transform="translate(1066,250)">
+    <rect width="64" height="64" rx="6" fill="#545b64"/>
+    <circle cx="32" cy="32" r="16" class="glyph"/>
+    <path d="M24 32 l6 6 l11 -13" class="glyph"/>
+  </g>
+  <text x="1098" y="332" class="label">OpenAQ</text>
+  <text x="1098" y="347" class="sub">fallback when the</text>
+  <text x="1098" y="361" class="sub">CPCB feed is behind</text>
+
   <!-- Open-Meteo -->
   <g transform="translate(1066,500)">
     <rect width="64" height="64" rx="6" fill="#545b64"/>
@@ -177,6 +243,7 @@
   <g class="step"><circle cx="900" cy="532" r="12"/><text x="900" y="532">6</text></g>
   <g class="step"><circle cx="648" cy="140" r="12"/><text x="648" y="140">A</text></g>
   <g class="step"><circle cx="928" cy="140" r="12"/><text x="928" y="140">B</text></g>
+  <g class="step"><circle cx="980" cy="221" r="12"/><text x="980" y="221">B</text></g>
   <g class="step"><circle cx="642" cy="250" r="12"/><text x="642" y="250">C</text></g>
   <g class="step"><circle cx="776" cy="258" r="12"/><text x="776" y="258">C</text></g>
 
@@ -185,7 +252,7 @@
   <text x="180" y="708" class="legend">1 Load the app · 2 Map tiles · 3 Call the API · 4 Invoke</text>
   <text x="180" y="726" class="legend">5 Read latest readings and station history · 6 Forecast shape (cached 30 min)</text>
   <text x="700" y="690" class="legend" font-weight="700">Every hour</text>
-  <text x="700" y="708" class="legend">A Schedule fires · B Fetch CPCB readings</text>
+  <text x="700" y="708" class="legend">A Schedule fires · B Fetch CPCB readings, fill gaps from OpenAQ</text>
   <text x="700" y="726" class="legend">C Store raw snapshot, latest.json and history</text>
-  <text x="700" y="744" class="legend" fill="#545b64">Dashed: calls to public APIs outside AWS</text>
+  <text x="700" y="744" class="legend" fill="#545b64">Dotted: calls to public APIs outside AWS · Moving dots: orange every hour, teal for each request</text>
 </svg>
