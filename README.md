@@ -62,6 +62,8 @@ All screenshots show the recorded 9 pm hour on 18 Dec (`?replay=2026-12-18T21:00
 
 ![Saans architecture on AWS](docs/architecture.svg)
 
+*The diagram is animated: orange dots follow the hourly collection (A → B → C), teal dots follow one request from the browser (1 → 6). The OpenAQ fallback joins step B.*
+
 Everything runs in one AWS SAM stack in `ap-southeast-2` (Sydney). It is pay-per-use, with no servers to manage.
 
 | Step | What happens | AWS service | Where |
@@ -179,7 +181,7 @@ Never commit the data.gov.in key, the map key, API URLs or account IDs.
 - Map tiles: [Amazon Location Service](https://aws.amazon.com/location/) (© AWS, HERE).
 - Open-source libraries: [Next.js](https://nextjs.org) (MIT), [React](https://react.dev) (MIT), [Tailwind CSS](https://tailwindcss.com) (MIT), [TypeScript](https://www.typescriptlang.org) (Apache-2.0), [MapLibre GL JS](https://maplibre.org) (BSD-3-Clause).
 - Fonts: [Big Shoulders](https://fonts.google.com/specimen/Big+Shoulders), [Noto Sans, Noto Sans Devanagari and Noto Sans Mono](https://fonts.google.com/noto) (SIL Open Font License).
-- The architecture diagram is our own drawing in the style of the AWS architecture icons.
+- Architecture diagram: our own layout using the official [AWS Architecture Icons](https://aws.amazon.com/architecture/icons/).
 
 ## Built with
 
