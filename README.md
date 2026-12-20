@@ -181,7 +181,7 @@ Never commit the data.gov.in key, the map key, API URLs or account IDs.
 - Map tiles: [Amazon Location Service](https://aws.amazon.com/location/) (© AWS, HERE).
 - Open-source libraries: [Next.js](https://nextjs.org) (MIT), [React](https://react.dev) (MIT), [Tailwind CSS](https://tailwindcss.com) (MIT), [TypeScript](https://www.typescriptlang.org) (Apache-2.0), [MapLibre GL JS](https://maplibre.org) (BSD-3-Clause).
 - Fonts: [Big Shoulders](https://fonts.google.com/specimen/Big+Shoulders), [Noto Sans, Noto Sans Devanagari and Noto Sans Mono](https://fonts.google.com/noto) (SIL Open Font License).
-- The architecture diagram is our own drawing in the style of the AWS architecture icons.
+- Architecture diagram: our own layout using the official [AWS Architecture Icons](https://aws.amazon.com/architecture/icons/).
 
 ## Built with
 
