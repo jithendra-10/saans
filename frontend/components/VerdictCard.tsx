@@ -23,7 +23,7 @@ export function VerdictCard({ data }: { data: EstimateResponse }) {
   const nowStyle = aqiStyle(now.category);
 
   return (
-    <section aria-labelledby="verdict-heading" className="overflow-hidden rounded-2xl bg-surface shadow-sm ring-1 ring-line">
+    <section aria-labelledby="verdict-heading" className="overflow-hidden rounded-2xl bg-surface shadow-card ring-1 ring-line">
       <div className="flex items-start gap-3 p-4 sm:p-5">
         <span
           aria-hidden

@@ -28,7 +28,7 @@ export function Timeline({
   const { t, lang } = useLang();
   if (timeline.length === 0) {
     return (
-      <section className="rounded-2xl bg-surface p-4 shadow-sm ring-1 ring-line">
+      <section className="rounded-2xl bg-surface p-4 shadow-card ring-1 ring-line">
         <h2 className="font-semibold">{t.timelineTitle}</h2>
         <p className="mt-2 text-sm text-muted">{t.noHistory}</p>
       </section>
@@ -49,7 +49,7 @@ export function Timeline({
   );
 
   return (
-    <section aria-labelledby="timeline-heading" className="rounded-2xl bg-surface p-4 shadow-sm ring-1 ring-line">
+    <section aria-labelledby="timeline-heading" className="rounded-2xl bg-surface p-4 shadow-card ring-1 ring-line">
       <div className="flex flex-wrap items-baseline justify-between gap-2">
         <h2 id="timeline-heading" className="font-semibold">
           {t.timelineTitle}

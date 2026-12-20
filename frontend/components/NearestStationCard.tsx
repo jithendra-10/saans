@@ -17,7 +17,7 @@ export function NearestStationCard({ nearest, now }: { nearest: NearestStation; 
   return (
     <section
       aria-labelledby="nearest-heading"
-      className={`rounded-2xl p-4 shadow-sm ring-1 ${differs ? "bg-amber-50 ring-amber-400" : "bg-surface ring-line"}`}
+      className={`rounded-2xl p-4 shadow-card ring-1 ${differs ? "bg-amber-50 ring-amber-400" : "bg-surface ring-line"}`}
     >
       <h2 id="nearest-heading" className="font-semibold">
         {t.comparedTitle}

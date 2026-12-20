@@ -3,7 +3,7 @@ export function ResultSkeleton() {
   const block = "animate-pulse rounded-md bg-slate-200 motion-reduce:animate-none";
   return (
     <div aria-hidden className="grid gap-4">
-      <div className="rounded-2xl bg-surface p-4 shadow-sm ring-1 ring-line">
+      <div className="rounded-2xl bg-surface p-4 shadow-card ring-1 ring-line">
         <div className="flex gap-3">
           <div className={`size-12 shrink-0 rounded-full ${block}`} />
           <div className="flex-1 space-y-2">
@@ -21,7 +21,7 @@ export function ResultSkeleton() {
           </div>
         </div>
       </div>
-      <div className="rounded-2xl bg-surface p-4 shadow-sm ring-1 ring-line">
+      <div className="rounded-2xl bg-surface p-4 shadow-card ring-1 ring-line">
         <div className={`h-4 w-40 ${block}`} />
         <div className="mt-4 flex h-28 items-end gap-1">
           {Array.from({ length: 24 }, (_, i) => (

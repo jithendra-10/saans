@@ -34,6 +34,9 @@
   --color-clay-ink: #5e4319;
   --color-clay-soft: #f3e8d6;
 
+  /* One soft elevation for every card: a hairline lift plus a wide, faint haze shadow. */
+  --shadow-card: 0 1px 2px rgba(23, 53, 43, 0.06), 0 8px 24px -12px rgba(23, 53, 43, 0.18);
+
   --font-sans: var(--font-noto-sans), var(--font-noto-devanagari), system-ui, sans-serif;
   --font-display: var(--font-big-shoulders), var(--font-noto-sans), var(--font-noto-devanagari), sans-serif;
   --font-mono: var(--font-noto-mono), ui-monospace, monospace;
@@ -46,6 +49,14 @@ html {
 body {
   background: var(--color-canvas);
   color: var(--color-ink);
+}
+
+/* The header band: turf ink with a low winter sun (clay) glowing through the haze. */
+.header-band {
+  background:
+    radial-gradient(52rem 20rem at 88% -30%, rgba(185, 138, 69, 0.28), transparent 62%),
+    radial-gradient(36rem 14rem at -5% 130%, rgba(140, 198, 63, 0.12), transparent 60%),
+    var(--color-ink);
 }
 
 /* Forecast hours in the timeline are striped so they differ from observed hours without relying on colour. */

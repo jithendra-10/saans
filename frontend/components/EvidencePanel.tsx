@@ -11,7 +11,7 @@ export function EvidencePanel({ evidence }: { evidence: EvidenceStation[] }) {
   const { t, lang } = useLang();
   if (evidence.length === 0) {
     return (
-      <section className="rounded-2xl bg-surface p-4 shadow-sm ring-1 ring-line">
+      <section className="rounded-2xl bg-surface p-4 shadow-card ring-1 ring-line">
         <h2 className="font-semibold">{t.evidence}</h2>
         <p className="mt-1 text-sm text-muted">{t.noEvidence}</p>
       </section>
@@ -19,7 +19,7 @@ export function EvidencePanel({ evidence }: { evidence: EvidenceStation[] }) {
   }
   const sorted = [...evidence].sort((a, b) => b.weight - a.weight);
   return (
-    <details className="group rounded-2xl bg-surface shadow-sm ring-1 ring-line">
+    <details className="group rounded-2xl bg-surface shadow-card ring-1 ring-line">
       <summary className="flex min-h-12 cursor-pointer list-none items-center justify-between gap-3 rounded-2xl px-4 py-3 font-semibold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand [&::-webkit-details-marker]:hidden">
         <span>
           {t.showEvidence}

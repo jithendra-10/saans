@@ -16,6 +16,7 @@ import { GroundCard } from "./GroundCard";
 import { GroundStrip } from "./GroundStrip";
 import { useLang } from "./LangProvider";
 import { ReadingGuide } from "./ReadingGuide";
+import { ResultSkeleton } from "./Skeleton";
 
 type Result =
   { key: string; data: CompareResponse; error?: undefined } | { key: string; data?: undefined; error: ApiError };
@@ -141,8 +142,9 @@ export function PracticePlanner() {
   return (
     <div className="grid gap-5 lg:grid-cols-[minmax(0,22rem)_minmax(0,1fr)] lg:items-start lg:gap-8">
       <div className="grid gap-5">
+        <div className="grid gap-5 rounded-2xl bg-surface p-4 shadow-card ring-1 ring-line sm:p-5">
         <div>
-          <h2 className="text-xl font-bold leading-tight">{t.planTitle}</h2>
+          <h2 className="text-2xl font-bold leading-tight tracking-tight">{t.planTitle}</h2>
           <p className="mt-1 max-w-prose leading-relaxed text-muted">{t.planLead}</p>
         </div>
 
@@ -164,8 +166,20 @@ export function PracticePlanner() {
                     checked={on}
                     disabled={full}
                     onChange={() => toggle(p)}
-                    className="size-4 accent-brand"
+                    className="sr-only"
                   />
+                  <span
+                    aria-hidden
+                    className={`grid size-5 shrink-0 place-items-center rounded-full border transition-colors ${
+                      on ? "border-brand bg-brand text-surface" : "border-muted/50 bg-surface"
+                    }`}
+                  >
+                    {on && (
+                      <svg viewBox="0 0 16 16" className="size-3" fill="none" stroke="currentColor" strokeWidth={2.4}>
+                        <path d="M3.5 8.5l3 3 6-7" strokeLinecap="round" strokeLinejoin="round" />
+                      </svg>
+                    )}
+                  </span>
                   {nameOf(p.name)}
                 </label>
               );
@@ -183,6 +197,7 @@ export function PracticePlanner() {
         </fieldset>
 
         <ActivityPicker value={activity} onChange={setActivity} />
+        </div>
         <ReadingGuide />
       </div>
 
@@ -190,7 +205,10 @@ export function PracticePlanner() {
         {!enough && <p className="rounded-xl bg-surface p-4 text-muted ring-1 ring-line">{t.pickTwoGrounds}</p>}
         {error && <ErrorState error={error} onRetry={() => setAttempt((n) => n + 1)} />}
         {enough && !error && !shown && (
-          <p className="rounded-2xl bg-surface p-5 text-muted ring-1 ring-line">{t.comparingGrounds}</p>
+          <>
+            <p className="sr-only">{t.comparingGrounds}</p>
+            <ResultSkeleton />
+          </>
         )}
         {shown && (
           <div className={`grid gap-4 transition-opacity ${loading ? "opacity-60" : ""}`}>
@@ -274,7 +292,7 @@ function RecommendationCard({
   const { t, lang } = useLang();
   if (!rec) {
     return (
-      <section className="rise-in rounded-2xl bg-surface p-5 shadow-sm ring-1 ring-line">
+      <section className="rise-in rounded-2xl bg-surface p-5 shadow-card ring-1 ring-line">
         <p className="text-lg leading-snug">{t.noRecommendation}</p>
       </section>
     );
@@ -285,7 +303,7 @@ function RecommendationCard({
   return (
     <section
       aria-labelledby="rec-heading"
-      className="rise-in overflow-hidden rounded-2xl bg-surface shadow-sm ring-1 ring-line"
+      className="rise-in overflow-hidden rounded-2xl bg-surface shadow-card ring-1 ring-line"
     >
       <div className="border-l-[6px] border-clay p-5">
         {/* Letter-spacing breaks up Devanagari conjuncts, so the spaced small caps are English only. */}
